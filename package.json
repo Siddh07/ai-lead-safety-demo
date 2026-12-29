@@ -1,0 +1,16 @@
+{
+  "name": "ai-lead-safety-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Learning demo project connecting GTM lead capture, agentic workflow automation with human approval, CRM dashboard, and YOLO helmet detection.",
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "test:backend": "npm --prefix backend test",
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
+    "prisma:generate": "npm --prefix backend run prisma:generate",
+    "prisma:migrate": "npm --prefix backend run prisma:migrate",
+    "prisma:seed": "npm --prefix backend run prisma:seed"
+  }
+}

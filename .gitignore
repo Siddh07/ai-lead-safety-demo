@@ -1,0 +1,32 @@
+# Root ignore rules
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Uploaded / local photos and trained model weights (never commit private photos or weights)
+uploads/
+vision-service/uploads/
+backend/uploads/
+*.pt
+*.onnx
+*.engine
+datasets/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,84 @@
+# Local Docker Compose setup for AI Lead and Safety Workflow Demo.
+# Copy .env.example to .env and replace placeholder passwords/secrets before running:
+#   docker compose up --build
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME_LOCAL_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_lead_safety_demo}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ai_lead_safety_demo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  vision-service:
+    build:
+      context: ./vision-service
+    restart: unless-stopped
+    environment:
+      YOLO_MODEL_PATH: /app/models/best.pt
+      YOLO_CONFIDENCE_THRESHOLD: ${YOLO_CONFIDENCE_THRESHOLD:-0.25}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+    volumes:
+      - ./vision-service/models:/app/models:ro
+    ports:
+      - "${VISION_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vision-service:
+        condition: service_started
+    environment:
+      NODE_ENV: development
+      BACKEND_PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-CHANGE_ME_LOCAL_PASSWORD}@postgres:5432/${POSTGRES_DB:-ai_lead_safety_demo}?schema=public
+      CORS_ORIGIN: http://localhost:${FRONTEND_PORT:-5173},http://localhost:80
+      JWT_SECRET: ${JWT_SECRET:-replace_with_a_long_random_local_secret_at_least_32_chars}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      ADMIN_NAME: ${ADMIN_NAME:-Demo Admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@demo.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-CHANGE_ME_ADMIN_PASSWORD}
+      DEMO_MODE: ${DEMO_MODE:-true}
+      EMAIL_MODE: ${EMAIL_MODE:-simulate}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
+      VISION_SERVICE_URL: http://vision-service:8000
+      VISION_SERVICE_TIMEOUT_MS: ${VISION_SERVICE_TIMEOUT_MS:-15000}
+    ports:
+      - "${BACKEND_PORT:-4000}:4000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Uses relative nginx proxy path /api inside Docker Compose
+        VITE_API_BASE_URL: ""
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+
+volumes:
+  pgdata:

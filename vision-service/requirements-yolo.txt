@@ -1,0 +1,4 @@
+# Optional heavy dependencies for real YOLO training & inference.
+# Install inside a virtual environment when you are ready to load a real best.pt model.
+ultralytics>=8.3.0
+opencv-python-headless>=4.10.0

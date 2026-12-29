@@ -1,0 +1,30 @@
+{
+  "name": "Optional n8n webhook example for AI Lead and Safety Workflow Demo",
+  "description": "Importable example showing how an n8n Webhook node can receive events emitted when N8N_WEBHOOK_URL is set. The main app works standalone without n8n.",
+  "samplePayloads": {
+    "leadCaptured": {
+      "event": "lead.captured",
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "demoMode": true,
+      "payload": {
+        "leadId": "lead_example",
+        "score": 85,
+        "status": "qualified",
+        "utmSource": "linkedin",
+        "utmCampaign": "ai_workflow_demo"
+      }
+    },
+    "safetyAlertCreated": {
+      "event": "safety.alert_created",
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "demoMode": true,
+      "payload": {
+        "alertId": "alert_example",
+        "imageName": "sample_frame.png",
+        "personCount": 2,
+        "helmetCount": 1,
+        "modelMode": "demo_mock"
+      }
+    }
+  }
+}

@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         String        @default("admin")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  approvedEmails EmailDraft[]  @relation("EmailApprovedBy")
+  approvedAlerts SafetyAlert[] @relation("AlertApprovedBy")
+  auditLogs      AuditLog[]    @relation("AuditActor")
+  notes          Note[]        @relation("NoteAuthor")
+}
+
+model Lead {
+  id              String         @id @default(cuid())
+  name            String
+  email           String
+  phone           String?
+  company         String?
+  serviceInterest String
+  message         String
+  consent         Boolean
+  utmSource       String?
+  utmMedium       String?
+  utmCampaign     String?
+  utmContent      String?
+  utmTerm         String?
+  score           Int            @default(0)
+  scoreReasons    Json
+  status          String         @default("new")
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  followUpTasks FollowUpTask[]
+  emailDrafts   EmailDraft[]
+  workflowRuns  WorkflowRun[]  @relation("LeadWorkflowRuns")
+  notes         Note[]
+
+  @@index([email])
+  @@index([status])
+  @@index([utmSource])
+  @@index([createdAt])
+}
+
+model FollowUpTask {
+  id        String   @id @default(cuid())
+  leadId    String
+  title     String
+  dueAt     DateTime
+  status    String   @default("open")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([status, dueAt])
+}
+
+model EmailDraft {
+  id           String    @id @default(cuid())
+  leadId       String
+  subject      String
+  body         String
+  status       String    @default("pending_approval")
+  approvedById String?
+  approvedAt   DateTime?
+  sentAt       DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  lead       Lead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  approvedBy User? @relation("EmailApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([leadId])
+  @@index([status])
+}
+
+model WorkflowRun {
+  id             String    @id @default(cuid())
+  type           String
+  relatedLeadId  String?
+  relatedAlertId String?
+  status         String
+  steps          Json
+  errorMessage   String?
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+
+  relatedLead  Lead?        @relation("LeadWorkflowRuns", fields: [relatedLeadId], references: [id], onDelete: SetNull)
+  relatedAlert SafetyAlert? @relation("AlertWorkflowRuns", fields: [relatedAlertId], references: [id], onDelete: SetNull)
+
+  @@index([type, startedAt])
+  @@index([relatedLeadId])
+  @@index([relatedAlertId])
+}
+
+model DetectionRecord {
+  id          String   @id @default(cuid())
+  imageName   String
+  imagePath   String?
+  detections  Json
+  personCount Int      @default(0)
+  helmetCount Int      @default(0)
+  modelMode   String
+  createdAt   DateTime @default(now())
+
+  safetyAlerts SafetyAlert[]
+
+  @@index([createdAt])
+}
+
+model SafetyAlert {
+  id                String    @id @default(cuid())
+  detectionRecordId String
+  status            String    @default("pending_approval")
+  messageDraft      String
+  approvedById      String?
+  approvedAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  detectionRecord DetectionRecord @relation(fields: [detectionRecordId], references: [id], onDelete: Cascade)
+  approvedBy      User?           @relation("AlertApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  workflowRuns    WorkflowRun[]   @relation("AlertWorkflowRuns")
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String
+  details    Json
+  createdAt  DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  leadId    String
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  lead   Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  author User @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+}
