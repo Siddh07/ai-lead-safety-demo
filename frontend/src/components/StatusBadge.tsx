@@ -33,13 +33,11 @@ export function statusTone(status: string): BadgeTone {
     case "approved_simulated_sent":
     case "completed":
     case "ok":
-    case "real_yolo":
       return "teal";
     case "follow_up":
     case "pending_approval":
     case "waiting_approval":
     case "waiting_human":
-    case "demo_mock":
     case "open":
     case "degraded":
       return "amber";
@@ -47,7 +45,6 @@ export function statusTone(status: string): BadgeTone {
     case "failed":
     case "blocked":
     case "error":
-    case "unreachable":
       return "red";
     default:
       return "slate";
@@ -72,8 +69,6 @@ export function formatStatus(status: string): string {
     failed: "Failed",
     skipped: "Skipped",
     running: "Running",
-    demo_mock: "Demo mock",
-    real_yolo: "Real YOLO",
     open: "Open",
     cancelled: "Cancelled",
   };

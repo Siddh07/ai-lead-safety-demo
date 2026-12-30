@@ -26,9 +26,6 @@ const envSchema = z.object({
   AI_PROVIDER: z.enum(["mock", "external"]).default("mock"),
   AI_API_KEY: z.string().optional().default(""),
   N8N_WEBHOOK_URL: z.string().optional().default(""),
-  MAX_UPLOAD_MB: z.coerce.number().positive().max(25).default(5),
-  VISION_SERVICE_URL: z.string().url().default("http://localhost:8000"),
-  VISION_SERVICE_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

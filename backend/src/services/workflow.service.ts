@@ -1,12 +1,9 @@
 import { AppError, createLeadSchema } from "../domain/schemas";
 import { scoreLead } from "../domain/scoring";
 import {
-  DetectionRecordEntity,
   EmailDraftRecord,
   FollowUpTaskRecord,
   LeadRecord,
-  SafetyAlertRecord,
-  VisionDetectResponse,
   WorkflowRunRecord,
   WorkflowStep,
 } from "../domain/types";
@@ -14,7 +11,6 @@ import { AppRepository } from "../repositories/types";
 import { AIProvider } from "./ai-provider.service";
 import { EmailService } from "./email.service";
 import { N8nWebhookService } from "./n8n.service";
-import { VisionClient } from "./vision-client.service";
 
 function makeStep(
   key: string,
@@ -39,21 +35,11 @@ export interface LeadWorkflowOutput {
   aiNotice: string;
 }
 
-export interface DetectionWorkflowOutput {
-  detectionRecord: DetectionRecordEntity;
-  safetyAlert: SafetyAlertRecord | null;
-  workflowRun: WorkflowRunRecord;
-  imageWidth?: number;
-  imageHeight?: number;
-  notice: string;
-}
-
 export class WorkflowService {
   constructor(
     private readonly repo: AppRepository,
     private readonly aiProvider: AIProvider,
     private readonly emailService: EmailService,
-    private readonly visionClient: VisionClient,
     private readonly n8nService: N8nWebhookService
   ) {}
 
@@ -68,7 +54,6 @@ export class WorkflowService {
       ),
     ];
 
-    // Step 2: Validate email and fields with Zod
     const parsed = createLeadSchema.safeParse(rawInput);
     if (!parsed.success) {
       const errorMessage = parsed.error.issues
@@ -115,15 +100,12 @@ export class WorkflowService {
       )
     );
 
-    // Step 3: Check duplicate by email + company
     const duplicate = await this.repo.findDuplicateLead(input.email, companyClean);
     if (duplicate) {
       const msg = `Duplicate lead detected for ${input.email.toLowerCase()} and company "${
         companyClean ?? "(none)"
       }" (existing lead ${duplicate.id}).`;
-      steps.push(
-        makeStep("check_duplicate", "Check duplicate", "failed", msg)
-      );
+      steps.push(makeStep("check_duplicate", "Check duplicate", "failed", msg));
       const blockedRun = await this.repo.createWorkflowRun({
         type: "lead_capture",
         relatedLeadId: duplicate.id,
@@ -159,7 +141,6 @@ export class WorkflowService {
       )
     );
 
-    // Step 4: Score lead
     const scoring = scoreLead({
       company: companyClean,
       serviceInterest: input.serviceInterest,
@@ -177,7 +158,6 @@ export class WorkflowService {
       )
     );
 
-    // Step 5: Save CRM record
     const lead = await this.repo.createLead({
       name: input.name,
       email: input.email,
@@ -205,8 +185,9 @@ export class WorkflowService {
       )
     );
 
-    // Step 6: Create follow-up task
-    const dueAt = new Date(Date.now() + (scoring.score >= 70 ? 24 : 72) * 3600 * 1000);
+    const dueAt = new Date(
+      Date.now() + (scoring.score >= 70 ? 24 : 72) * 3600 * 1000
+    );
     const task = await this.repo.createFollowUpTask({
       leadId: lead.id,
       title:
@@ -226,7 +207,6 @@ export class WorkflowService {
       )
     );
 
-    // Step 7: Prepare email draft (AIProvider mock)
     const generated = await this.aiProvider.generateWelcomeEmailDraft({
       leadName: lead.name,
       company: lead.company,
@@ -253,7 +233,6 @@ export class WorkflowService {
       )
     );
 
-    // Step 8: Human approval gate (pause here)
     steps.push(
       makeStep(
         "human_approval",
@@ -355,8 +334,18 @@ export class WorkflowService {
           : s
       );
       nextSteps.push(
-        makeStep("simulate_send", "Send or simulate send", "completed", sendResult.message),
-        makeStep("audit_log", "Audit log recorded", "completed", "Approval and simulated send logged.")
+        makeStep(
+          "simulate_send",
+          "Send or simulate send",
+          "completed",
+          sendResult.message
+        ),
+        makeStep(
+          "audit_log",
+          "Audit log recorded",
+          "completed",
+          "Approval and simulated send logged."
+        )
       );
       await this.repo.updateWorkflowRun(run.id, {
         status: "completed",
@@ -422,7 +411,12 @@ export class WorkflowService {
           : s
       );
       nextSteps.push(
-        makeStep("simulate_send", "Send or simulate send", "skipped", "Skipped because draft was rejected."),
+        makeStep(
+          "simulate_send",
+          "Send or simulate send",
+          "skipped",
+          "Skipped because draft was rejected."
+        ),
         makeStep("audit_log", "Audit log recorded", "completed", "Rejection logged.")
       );
       await this.repo.updateWorkflowRun(run.id, {
@@ -438,294 +432,6 @@ export class WorkflowService {
       entityType: "lead",
       entityId: lead.id,
       details: { emailDraftId: draft.id, note: note ?? null },
-    });
-
-    return updated;
-  }
-
-  async runSafetyDetectionWorkflow(
-    fileBuffer: Buffer,
-    fileName: string,
-    mimeType: string,
-    actorId: string
-  ): Promise<DetectionWorkflowOutput> {
-    const startedAt = new Date();
-    const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120) || "uploaded_image.png";
-    const steps: WorkflowStep[] = [
-      makeStep(
-        "image_uploaded",
-        "Image uploaded",
-        "completed",
-        `Received ${safeName} (${Math.round(fileBuffer.length / 1024)} KB, ${mimeType}). Photo bytes are processed transiently and not saved to repo.`
-      ),
-    ];
-
-    // Step 2: Call Python FastAPI YOLO detection service
-    let result: VisionDetectResponse;
-    try {
-      result = await this.visionClient.detectImage(fileBuffer, safeName, mimeType);
-    } catch (err) {
-      const errorMessage =
-        err instanceof Error
-          ? err.message
-          : "Python YOLO detection service failed.";
-      steps.push(
-        makeStep("yolo_detection", "YOLO detection", "failed", errorMessage)
-      );
-      const failedRun = await this.repo.createWorkflowRun({
-        type: "safety_detection",
-        status: "failed",
-        steps,
-        errorMessage,
-        startedAt,
-        finishedAt: new Date(),
-      });
-      await this.repo.createAuditLog({
-        actorId,
-        action: "detection_service_failed",
-        entityType: "workflow_run",
-        entityId: failedRun.id,
-        details: { imageName: safeName, errorMessage },
-      });
-      throw new AppError(
-        503,
-        "VISION_SERVICE_ERROR",
-        `Detection service unavailable: ${errorMessage}`,
-        { workflowRunId: failedRun.id }
-      );
-    }
-
-    const modeLabel =
-      result.modelMode === "demo_mock"
-        ? "DEMO MOCK mode (model file missing — UI testing result only)"
-        : "Real YOLO model inference";
-
-    steps.push(
-      makeStep(
-        "yolo_detection",
-        "YOLO detection",
-        "completed",
-        `${modeLabel}. Detected ${result.personCount} person(s), ${result.helmetCount} helmet(s).`
-      )
-    );
-
-    const detectionRecord = await this.repo.createDetectionRecord({
-      imageName: safeName,
-      imagePath: null, // Intentionally do not store private photos in repository
-      detections: result.detections,
-      personCount: result.personCount,
-      helmetCount: result.helmetCount,
-      modelMode: result.modelMode,
-    });
-
-    // Step 3: Helmet check (simplified count comparison heuristic)
-    const missingHelmet = result.personCount > 0 && result.helmetCount < result.personCount;
-
-    if (!missingHelmet) {
-      steps.push(
-        makeStep(
-          "helmet_check",
-          "Helmet check",
-          "completed",
-          result.personCount === 0
-            ? "No persons detected; no safety alert created."
-            : "Detected helmet count matches or exceeds person count (demo count heuristic)."
-        ),
-        makeStep(
-          "alert_created",
-          "Alert created",
-          "skipped",
-          "No alert needed based on current detection counts."
-        ),
-        makeStep(
-          "audit_log",
-          "Audit log recorded",
-          "completed",
-          "Detection record saved and audited."
-        )
-      );
-
-      const workflowRun = await this.repo.createWorkflowRun({
-        type: "safety_detection",
-        status: "completed",
-        steps,
-        startedAt,
-        finishedAt: new Date(),
-      });
-
-      await this.repo.createAuditLog({
-        actorId,
-        action: "detection_recorded",
-        entityType: "detection_record",
-        entityId: detectionRecord.id,
-        details: {
-          imageName: safeName,
-          personCount: result.personCount,
-          helmetCount: result.helmetCount,
-          modelMode: result.modelMode,
-          alertCreated: false,
-          workflowRunId: workflowRun.id,
-        },
-      });
-
-      return {
-        detectionRecord,
-        safetyAlert: null,
-        workflowRun,
-        imageWidth: result.imageWidth,
-        imageHeight: result.imageHeight,
-        notice: result.notice ?? modeLabel,
-      };
-    }
-
-    steps.push(
-      makeStep(
-        "helmet_check",
-        "Helmet check",
-        "completed",
-        `Potential missing helmet flagged: ${result.personCount} person(s) vs ${result.helmetCount} helmet(s).`
-      )
-    );
-
-    // Step 4 & 5: Draft safety message and create alert
-    const draft = await this.aiProvider.generateSafetyAlertDraft({
-      imageName: safeName,
-      personCount: result.personCount,
-      helmetCount: result.helmetCount,
-      modelMode: result.modelMode,
-      detections: result.detections,
-    });
-
-    const safetyAlert = await this.repo.createSafetyAlert({
-      detectionRecordId: detectionRecord.id,
-      status: "pending_approval",
-      messageDraft: draft.message,
-    });
-
-    steps.push(
-      makeStep(
-        "alert_created",
-        "Alert created",
-        "completed",
-        `Safety alert ${safetyAlert.id} created (status: pending_approval).`
-      ),
-      makeStep(
-        "message_draft_prepared",
-        "Message draft prepared",
-        "completed",
-        `Draft created by ${draft.providerLabel}.`
-      ),
-      makeStep(
-        "human_approval",
-        "Human approval",
-        "waiting_human",
-        "Waiting for an admin to visually verify and approve or reject this alert."
-      )
-    );
-
-    const workflowRun = await this.repo.createWorkflowRun({
-      type: "safety_detection",
-      relatedAlertId: safetyAlert.id,
-      status: "waiting_approval",
-      steps,
-      startedAt,
-      finishedAt: null,
-    });
-
-    await this.repo.createAuditLog({
-      actorId,
-      action: "safety_alert_created",
-      entityType: "safety_alert",
-      entityId: safetyAlert.id,
-      details: {
-        detectionRecordId: detectionRecord.id,
-        imageName: safeName,
-        personCount: result.personCount,
-        helmetCount: result.helmetCount,
-        modelMode: result.modelMode,
-        workflowRunId: workflowRun.id,
-      },
-    });
-
-    await this.n8nService.emit("safety.alert_created", {
-      alertId: safetyAlert.id,
-      imageName: safeName,
-      personCount: result.personCount,
-      helmetCount: result.helmetCount,
-      modelMode: result.modelMode,
-    });
-
-    return {
-      detectionRecord,
-      safetyAlert,
-      workflowRun,
-      imageWidth: result.imageWidth,
-      imageHeight: result.imageHeight,
-      notice: result.notice ?? modeLabel,
-    };
-  }
-
-  async resolveSafetyAlert(
-    alertId: string,
-    decision: "approved" | "rejected",
-    actorId: string,
-    note?: string
-  ): Promise<SafetyAlertRecord> {
-    const existing = await this.repo.findSafetyAlertById(alertId);
-    if (!existing) {
-      throw new AppError(404, "NOT_FOUND", "Safety alert not found.");
-    }
-    if (existing.status !== "pending_approval") {
-      throw new AppError(
-        409,
-        "ALREADY_PROCESSED",
-        `Safety alert is already '${existing.status}'.`
-      );
-    }
-
-    const updated = await this.repo.updateSafetyAlert(alertId, {
-      status: decision,
-      approvedById: actorId,
-      approvedAt: new Date(),
-    });
-
-    const run = await this.repo.findLatestWorkflowRunByAlert(alertId);
-    if (run) {
-      const nextSteps = run.steps.map((s) =>
-        s.key === "human_approval"
-          ? makeStep(
-              "human_approval",
-              "Human approval",
-              decision === "approved" ? "completed" : "failed",
-              `Alert ${decision} by admin ${actorId}.${note ? ` Note: ${note}` : ""}`
-            )
-          : s
-      );
-      nextSteps.push(
-        makeStep(
-          "audit_log",
-          "Audit log recorded",
-          "completed",
-          `Decision '${decision}' recorded in audit log.`
-        )
-      );
-      await this.repo.updateWorkflowRun(run.id, {
-        status: "completed",
-        steps: nextSteps,
-        finishedAt: new Date(),
-      });
-    }
-
-    await this.repo.createAuditLog({
-      actorId,
-      action: decision === "approved" ? "safety_alert_approved" : "safety_alert_rejected",
-      entityType: "safety_alert",
-      entityId: alertId,
-      details: {
-        decision,
-        note: note ?? null,
-        modelMode: existing.detectionRecord?.modelMode ?? "unknown",
-      },
     });
 
     return updated;

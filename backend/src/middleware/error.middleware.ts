@@ -1,5 +1,4 @@
 import { NextFunction, Request, Response } from "express";
-import multer from "multer";
 import { ZodError } from "zod";
 import { AppError } from "../domain/schemas";
 
@@ -22,20 +21,6 @@ export function createErrorMiddleware(nodeEnv: string) {
           code: "VALIDATION_ERROR",
           message: "Input validation failed.",
           details: err.issues,
-        },
-      });
-      return;
-    }
-
-    if (err instanceof multer.MulterError) {
-      const message =
-        err.code === "LIMIT_FILE_SIZE"
-          ? "Uploaded image exceeds maximum allowed file size."
-          : err.message;
-      res.status(400).json({
-        error: {
-          code: "UPLOAD_ERROR",
-          message,
         },
       });
       return;

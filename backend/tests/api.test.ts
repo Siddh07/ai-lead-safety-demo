@@ -3,75 +3,21 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { loadEnv } from "../src/config/env";
-import {
-  VisionDetectResponse,
-  VisionHealthResponse,
-} from "../src/domain/types";
 import { InMemoryRepository } from "../src/repositories/in-memory.repository";
 import { createAIProvider } from "../src/services/ai-provider.service";
 import { EmailService } from "../src/services/email.service";
 import { N8nWebhookService } from "../src/services/n8n.service";
-import { VisionClient } from "../src/services/vision-client.service";
-
-class FakeVisionClient implements VisionClient {
-  public shouldFail = false;
-  public nextResponse: VisionDetectResponse = {
-    modelMode: "demo_mock",
-    detections: [
-      { className: "person", confidence: 0.9, xMin: 50, yMin: 40, xMax: 190, yMax: 360 },
-    ],
-    personCount: 1,
-    helmetCount: 0,
-    imageWidth: 640,
-    imageHeight: 480,
-    notice: "DEMO MOCK result for automated tests.",
-  };
-
-  async checkHealth(): Promise<VisionHealthResponse> {
-    if (this.shouldFail) {
-      return {
-        reachable: false,
-        status: "unreachable",
-        modelMode: "unknown",
-        modelFileExists: false,
-        modelPathConfigured: "",
-        message: "Mock unreachable vision service.",
-      };
-    }
-    return {
-      reachable: true,
-      status: "ok",
-      modelMode: "demo_mock",
-      modelFileExists: false,
-      modelPathConfigured: "./models/best.pt",
-      message: "Running in demo mock mode.",
-    };
-  }
-
-  async detectImage(): Promise<VisionDetectResponse> {
-    if (this.shouldFail) {
-      throw new Error("Connection refused to vision service.");
-    }
-    return this.nextResponse;
-  }
-}
 
 const TEST_ADMIN_EMAIL = "admin@demo.test";
 const TEST_ADMIN_PASSWORD = "LocalTestPassword123!";
-const TINY_PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-  "base64"
-);
 
-describe("AI Lead and Safety Workflow Demo API", () => {
+describe("AI Lead Workflow Demo API", () => {
   let repo: InMemoryRepository;
-  let visionClient: FakeVisionClient;
   let app: ReturnType<typeof createApp>;
   let authToken: string;
 
   beforeEach(async () => {
     repo = new InMemoryRepository();
-    visionClient = new FakeVisionClient();
     const env = loadEnv({
       NODE_ENV: "test",
       JWT_SECRET: "test_secret_key_for_vitest_only_32chars",
@@ -79,7 +25,6 @@ describe("AI Lead and Safety Workflow Demo API", () => {
       EMAIL_MODE: "simulate",
       AI_PROVIDER: "mock",
       CORS_ORIGIN: "http://localhost:5173",
-      MAX_UPLOAD_MB: "5",
     });
 
     const passwordHash = await bcrypt.hash(TEST_ADMIN_PASSWORD, 4);
@@ -97,7 +42,6 @@ describe("AI Lead and Safety Workflow Demo API", () => {
       aiProvider: provider,
       aiNotice: notice,
       emailService: new EmailService(env.EMAIL_MODE),
-      visionClient,
       n8nService: new N8nWebhookService(""),
     });
 
@@ -116,7 +60,6 @@ describe("AI Lead and Safety Workflow Demo API", () => {
     expect(res.body.demoMode).toBe(true);
     expect(res.body.emailMode).toBe("simulate");
     expect(res.body.services.database.status).toBe("ok");
-    expect(res.body.services.visionService.modelMode).toBe("demo_mock");
     expect(JSON.stringify(res.body)).not.toContain("test_secret_key");
   });
 
@@ -216,12 +159,12 @@ describe("AI Lead and Safety Workflow Demo API", () => {
     expect(differentCompany.status).toBe(201);
   });
 
-  it("computes dashboard summary and supports email draft approval & rejection", async () => {
+  it("computes dashboard summary and supports email draft approval, rejection, status update, and notes", async () => {
     const leadA = await request(app).post("/api/leads").send({
       name: "Lead Alpha",
       email: "alpha@demo.example",
       company: "Alpha Co",
-      serviceInterest: "computer vision",
+      serviceInterest: "AI workflow",
       message: "Testing dashboard summary aggregation and email draft approval flow in demo mode.",
       phone: "+1-555-0100",
       consent: true,
@@ -280,52 +223,8 @@ describe("AI Lead and Safety Workflow Demo API", () => {
     expect(summary.status).toBe(200);
     expect(summary.body.totals.totalLeads).toBe(2);
     expect(summary.body.totals.newLeads).toBe(1);
+    expect(summary.body.totals.pendingEmails).toBe(0);
     expect(summary.body.totals.approvedEmails).toBe(1);
     expect(summary.body.leadsBySource).toHaveLength(2);
-  });
-
-  it("runs safety detection, creates an alert when helmet is missing, and supports approval", async () => {
-    const detRes = await request(app)
-      .post("/api/detections")
-      .set("Authorization", `Bearer ${authToken}`)
-      .attach("image", TINY_PNG, { filename: "sample.png", contentType: "image/png" });
-
-    expect(detRes.status).toBe(201);
-    expect(detRes.body.detectionRecord.modelMode).toBe("demo_mock");
-    expect(detRes.body.safetyAlert).not.toBeNull();
-    expect(detRes.body.safetyAlert.status).toBe("pending_approval");
-
-    const alertId = detRes.body.safetyAlert.id;
-    const approveRes = await request(app)
-      .post(`/api/safety-alerts/${alertId}/approve`)
-      .set("Authorization", `Bearer ${authToken}`)
-      .send({ note: "Verified in mock demo" });
-
-    expect(approveRes.status).toBe(200);
-    expect(approveRes.body.alert.status).toBe("approved");
-
-    const detail = await request(app)
-      .get(`/api/safety-alerts/${alertId}`)
-      .set("Authorization", `Bearer ${authToken}`);
-    expect(detail.status).toBe(200);
-    expect(detail.body.alert.auditLogs.length).toBeGreaterThanOrEqual(2);
-    expect(detail.body.alert.workflowRuns[0].status).toBe("completed");
-  });
-
-  it("returns 503 and logs failed workflow run when vision service is unreachable", async () => {
-    visionClient.shouldFail = true;
-
-    const detRes = await request(app)
-      .post("/api/detections")
-      .set("Authorization", `Bearer ${authToken}`)
-      .attach("image", TINY_PNG, { filename: "sample.png", contentType: "image/png" });
-
-    expect(detRes.status).toBe(503);
-    expect(detRes.body.error.code).toBe("VISION_SERVICE_ERROR");
-
-    const runs = await request(app)
-      .get("/api/workflow-runs")
-      .set("Authorization", `Bearer ${authToken}`);
-    expect(runs.body.workflowRuns[0].status).toBe("failed");
   });
 });

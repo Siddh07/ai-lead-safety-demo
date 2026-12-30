@@ -8,18 +8,17 @@ datasource db {
 }
 
 model User {
-  id           String        @id @default(cuid())
+  id           String       @id @default(cuid())
   name         String
-  email        String        @unique
+  email        String       @unique
   passwordHash String
-  role         String        @default("admin")
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  role         String       @default("admin")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 
-  approvedEmails EmailDraft[]  @relation("EmailApprovedBy")
-  approvedAlerts SafetyAlert[] @relation("AlertApprovedBy")
-  auditLogs      AuditLog[]    @relation("AuditActor")
-  notes          Note[]        @relation("NoteAuthor")
+  approvedEmails EmailDraft[] @relation("EmailApprovedBy")
+  auditLogs      AuditLog[]   @relation("AuditActor")
+  notes          Note[]       @relation("NoteAuthor")
 }
 
 model Lead {
@@ -88,55 +87,19 @@ model EmailDraft {
 }
 
 model WorkflowRun {
-  id             String    @id @default(cuid())
-  type           String
-  relatedLeadId  String?
-  relatedAlertId String?
-  status         String
-  steps          Json
-  errorMessage   String?
-  startedAt      DateTime  @default(now())
-  finishedAt     DateTime?
+  id            String    @id @default(cuid())
+  type          String
+  relatedLeadId String?
+  status        String
+  steps         Json
+  errorMessage  String?
+  startedAt     DateTime  @default(now())
+  finishedAt    DateTime?
 
-  relatedLead  Lead?        @relation("LeadWorkflowRuns", fields: [relatedLeadId], references: [id], onDelete: SetNull)
-  relatedAlert SafetyAlert? @relation("AlertWorkflowRuns", fields: [relatedAlertId], references: [id], onDelete: SetNull)
+  relatedLead Lead? @relation("LeadWorkflowRuns", fields: [relatedLeadId], references: [id], onDelete: SetNull)
 
   @@index([type, startedAt])
   @@index([relatedLeadId])
-  @@index([relatedAlertId])
-}
-
-model DetectionRecord {
-  id          String   @id @default(cuid())
-  imageName   String
-  imagePath   String?
-  detections  Json
-  personCount Int      @default(0)
-  helmetCount Int      @default(0)
-  modelMode   String
-  createdAt   DateTime @default(now())
-
-  safetyAlerts SafetyAlert[]
-
-  @@index([createdAt])
-}
-
-model SafetyAlert {
-  id                String    @id @default(cuid())
-  detectionRecordId String
-  status            String    @default("pending_approval")
-  messageDraft      String
-  approvedById      String?
-  approvedAt        DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  detectionRecord DetectionRecord @relation(fields: [detectionRecordId], references: [id], onDelete: Cascade)
-  approvedBy      User?           @relation("AlertApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
-  workflowRuns    WorkflowRun[]   @relation("AlertWorkflowRuns")
-
-  @@index([status])
-  @@index([createdAt])
 }
 
 model AuditLog {

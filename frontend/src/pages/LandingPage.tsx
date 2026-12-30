@@ -1,13 +1,19 @@
 import React, { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CheckCircle2, AlertCircle, ShieldCheck, Mail, ArrowRight, Link2 } from "lucide-react";
+import {
+  CheckCircle2,
+  AlertCircle,
+  Mail,
+  UserCheck,
+  ArrowRight,
+  Link2,
+} from "lucide-react";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Badge, formatStatus, statusTone } from "../components/StatusBadge";
 
 const SERVICE_OPTIONS = [
   "AI workflow",
-  "computer vision",
   "GTM automation",
   "CRM setup",
   "General inquiry",
@@ -22,12 +28,12 @@ const SAMPLE_CAMPAIGNS = [
   {
     label: "Google search",
     search:
-      "?utm_source=google&utm_medium=cpc&utm_campaign=safety_cv_sandbox&utm_content=ad_variant_a&utm_term=helmet_detection",
+      "?utm_source=google&utm_medium=cpc&utm_campaign=gtm_workflow_sandbox&utm_content=ad_variant_a&utm_term=lead_scoring",
   },
   {
     label: "Facebook social",
     search:
-      "?utm_source=facebook&utm_medium=paid_social&utm_campaign=gtm_attribution_demo&utm_content=short_clip&utm_term=lead_scoring",
+      "?utm_source=facebook&utm_medium=paid_social&utm_campaign=gtm_attribution_demo&utm_content=short_clip&utm_term=crm_demo",
   },
 ];
 
@@ -152,11 +158,11 @@ export function LandingPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#161B22] font-['Space_Grotesk'] text-xs font-semibold text-white">
-              LS
+              LW
             </span>
             <div>
               <div className="font-['Space_Grotesk'] text-sm font-semibold text-[var(--ink-primary)]">
-                AI Lead and Safety Workflow Demo
+                AI Lead Workflow Demo
               </div>
               <div className="text-xs text-[var(--ink-secondary)]">
                 Local learning sandbox — sample data only
@@ -169,7 +175,7 @@ export function LandingPage() {
               href="#how-it-works"
               className="hidden text-sm font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] sm:inline"
             >
-              How it connects
+              How it works
             </a>
             <Link
               to={user ? "/dashboard" : "/login"}
@@ -183,28 +189,27 @@ export function LandingPage() {
       </header>
 
       {/* Main split hero */}
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-12">
         <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
-          {/* Left column: overview & architecture flow */}
-          <section className="space-y-7">
+          {/* Left column: overview & workflow flow */}
+          <section className="space-y-6">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 rounded-md border border-[#FCD34D] bg-[#FEF3C7] px-2.5 py-1 text-xs font-medium text-[#92400E]">
-                Learning demo — mock AI provider, simulated email, optional YOLO model
+                Learning demo — mock AI provider and simulated email sending
               </div>
 
               <h1 className="max-w-xl text-3xl font-semibold leading-tight text-[var(--ink-primary)] sm:text-4xl">
-                AI workflow automation and helmet safety detection in one connected demo.
+                GTM lead capture and agentic workflow automation with human approval.
               </h1>
 
               <p className="max-w-xl text-[15px] leading-relaxed text-[var(--ink-secondary)]">
-                This local prototype demonstrates how a marketing campaign link feeds a
-                rule-scored CRM record with human email approval, alongside a site-photo
-                computer vision pipeline that drafts safety alerts for supervisor review.
-                It uses sample data only and sends no real emails.
+                This local prototype demonstrates how a campaign link feeds a
+                rule-scored CRM record, creates a follow-up task, drafts a reply with a
+                mock AI provider, and pauses at a human review gate before simulating
+                delivery.
               </p>
             </div>
 
-            {/* Two connected flow cards */}
             <div className="space-y-3" id="how-it-works">
               <div className="panel p-4">
                 <div className="flex items-start gap-3">
@@ -213,13 +218,12 @@ export function LandingPage() {
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
-                      Lead capture and draft approval flow
+                      Automated intake and scoring
                     </h2>
                     <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-                      Reads UTM campaign tags from the page URL, checks duplicate email and
-                      company pairs, calculates a transparent score (0–100), saves a CRM
-                      lead, creates a follow-up task, drafts a welcome reply using a mock
-                      AI provider, and pauses until an admin approves simulated sending.
+                      Reads UTM campaign parameters from the page URL, checks duplicate
+                      email and company pairs, scores the lead (0–100) using transparent
+                      rules, saves it in PostgreSQL, and creates a follow-up task.
                     </p>
                   </div>
                 </div>
@@ -228,19 +232,17 @@ export function LandingPage() {
               <div className="panel p-4">
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#FEF3C7] text-[#B45309]">
-                    <ShieldCheck className="h-4 w-4" />
+                    <UserCheck className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
-                      Site photo helmet detection flow
+                      Draft preparation and human approval
                     </h2>
                     <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-                      A logged-in manager uploads an image to the Python FastAPI service.
-                      If a trained <code className="text-xs">best.pt</code> file is present,
-                      Ultralytics YOLO detects <code className="text-xs">person</code> and{" "}
-                      <code className="text-xs">helmet</code> boxes. Without weights, it
-                      returns clearly labelled demo mock boxes so the alert approval queue
-                      can still be tested.
+                      A mock AI provider prepares a welcome email draft marked{" "}
+                      <code className="text-xs">[DEMO MODE]</code>. Nothing is sent
+                      automatically — an authenticated admin must approve simulated
+                      sending inside the CRM drawer, and every action is audited.
                     </p>
                   </div>
                 </div>
@@ -292,7 +294,6 @@ export function LandingPage() {
               </p>
             </div>
 
-            {/* Campaign source summary */}
             <div className="mb-5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[var(--ink-primary)]">
@@ -530,7 +531,6 @@ export function LandingPage() {
           </section>
         </div>
 
-        {/* Honest limitations footer strip */}
         <section className="mt-12 grid gap-4 border-t border-[var(--border-hairline)] pt-8 md:grid-cols-3">
           <div>
             <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
@@ -546,18 +546,18 @@ export function LandingPage() {
               Human approval gate
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
-              Automated steps only create drafts and open alerts. Approving an email
+              Automated steps only create drafts and follow-up tasks. Approving an email
               triggers a local simulated send and logs the actor in the audit trail.
             </p>
           </div>
           <div>
             <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
-              Honest computer vision status
+              Optional n8n hook
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
-              No accuracy numbers are claimed. Real detections require a locally trained
-              YOLO <code className="text-[11px]">best.pt</code> model documented in{" "}
-              <code className="text-[11px]">docs/yolo-training.md</code>.
+              Core automation runs directly in the Express service layer with zero
+              external accounts required; an optional webhook payload example is included
+              in the repo.
             </p>
           </div>
         </section>

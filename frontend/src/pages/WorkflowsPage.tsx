@@ -23,58 +23,6 @@ const LEAD_FLOW_STEPS = [
   { key: "audit_log", label: "Audit log", gate: false },
 ];
 
-const SAFETY_FLOW_STEPS = [
-  { key: "image_uploaded", label: "Image uploaded", gate: false },
-  { key: "yolo_detection", label: "YOLO detection", gate: false },
-  { key: "helmet_check", label: "Helmet check", gate: false },
-  { key: "alert_created", label: "Alert created", gate: false },
-  { key: "message_draft_prepared", label: "Message draft prepared", gate: false },
-  { key: "human_approval", label: "Human approval", gate: true },
-  { key: "audit_log", label: "Audit log", gate: false },
-];
-
-function FlowDiagram({
-  title,
-  description,
-  steps,
-}: {
-  title: string;
-  description: string;
-  steps: Array<{ key: string; label: string; gate: boolean }>;
-}) {
-  return (
-    <section className="panel p-5">
-      <div className="mb-4">
-        <h2 className="text-base font-semibold text-[var(--ink-primary)]">{title}</h2>
-        <p className="mt-1 text-xs text-[var(--ink-secondary)]">{description}</p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        {steps.map((step, idx) => (
-          <React.Fragment key={step.key}>
-            <div
-              className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
-                step.gate
-                  ? "border-[#FCD34D] bg-[#FEF3C7] text-[#92400E]"
-                  : "border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--ink-primary)]"
-              }`}
-            >
-              <span className="tabular-nums text-[11px] opacity-65">{idx + 1}.</span>
-              {step.gate && <UserCheck className="h-3.5 w-3.5 shrink-0" />}
-              <span>{step.label}</span>
-            </div>
-            {idx < steps.length - 1 && (
-              <span className="text-xs text-[var(--ink-muted)]" aria-hidden="true">
-                →
-              </span>
-            )}
-          </React.Fragment>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export function WorkflowsPage() {
   const [runs, setRuns] = useState<WorkflowRunRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -105,7 +53,7 @@ export function WorkflowsPage() {
   return (
     <AdminLayout
       title="Workflows"
-      subtitle="Step-by-step orchestration runs stored in PostgreSQL by the backend service layer. Highlighted steps pause for human approval."
+      subtitle="Step-by-step lead workflow runs stored in PostgreSQL by the backend service layer. The highlighted step pauses for human approval."
       actions={
         <button
           type="button"
@@ -118,17 +66,40 @@ export function WorkflowsPage() {
       }
     >
       <div className="space-y-5">
-        <FlowDiagram
-          title="Lead workflow"
-          description="Triggered by public landing page form submissions. Never sends email automatically."
-          steps={LEAD_FLOW_STEPS}
-        />
+        <section className="panel p-5">
+          <div className="mb-4">
+            <h2 className="text-base font-semibold text-[var(--ink-primary)]">
+              Lead workflow
+            </h2>
+            <p className="mt-1 text-xs text-[var(--ink-secondary)]">
+              Triggered by public landing page form submissions. Never sends email
+              automatically.
+            </p>
+          </div>
 
-        <FlowDiagram
-          title="Safety detection workflow"
-          description="Triggered when a logged-in manager uploads a site photo on the YOLO detection page."
-          steps={SAFETY_FLOW_STEPS}
-        />
+          <div className="flex flex-wrap items-center gap-2">
+            {LEAD_FLOW_STEPS.map((step, idx) => (
+              <React.Fragment key={step.key}>
+                <div
+                  className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
+                    step.gate
+                      ? "border-[#FCD34D] bg-[#FEF3C7] text-[#92400E]"
+                      : "border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--ink-primary)]"
+                  }`}
+                >
+                  <span className="tabular-nums text-[11px] opacity-65">{idx + 1}.</span>
+                  {step.gate && <UserCheck className="h-3.5 w-3.5 shrink-0" />}
+                  <span>{step.label}</span>
+                </div>
+                {idx < LEAD_FLOW_STEPS.length - 1 && (
+                  <span className="text-xs text-[var(--ink-muted)]" aria-hidden="true">
+                    →
+                  </span>
+                )}
+              </React.Fragment>
+            ))}
+          </div>
+        </section>
 
         {error && (
           <div className="flex items-start gap-2 rounded-lg border border-[#FECACA] bg-[#FEE2E2] p-3.5 text-sm text-[#991B1B]">
@@ -143,7 +114,8 @@ export function WorkflowsPage() {
               Recent workflow runs
             </h2>
             <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-              Click any run to inspect its recorded step trace, timestamps, and error details.
+              Click any run to inspect its recorded step trace, timestamps, and error
+              details.
             </p>
           </div>
 
@@ -162,13 +134,19 @@ export function WorkflowsPage() {
               <tbody className="divide-y divide-[var(--border-hairline)]">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-[var(--ink-muted)]">
+                    <td
+                      colSpan={6}
+                      className="px-4 py-8 text-center text-sm text-[var(--ink-muted)]"
+                    >
                       Loading workflow runs...
                     </td>
                   </tr>
                 ) : runs.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-[var(--ink-muted)]">
+                    <td
+                      colSpan={6}
+                      className="px-4 py-8 text-center text-sm text-[var(--ink-muted)]"
+                    >
                       No workflow runs recorded yet.
                     </td>
                   </tr>
@@ -190,9 +168,7 @@ export function WorkflowsPage() {
                           </td>
                           <td className="px-4 py-3">
                             <div className="text-xs font-medium text-[var(--ink-primary)]">
-                              {run.type === "lead_capture"
-                                ? "Lead capture"
-                                : "Safety detection"}
+                              Lead capture
                             </div>
                             <div className="font-mono-tech text-[11px] text-[var(--ink-muted)]">
                               {run.id}

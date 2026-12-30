@@ -13,9 +13,7 @@ export type EmailDraftStatus =
   | "approved_simulated_sent"
   | "rejected";
 
-export type AlertStatus = "pending_approval" | "approved" | "rejected";
-
-export type WorkflowType = "lead_capture" | "safety_detection";
+export type WorkflowType = "lead_capture";
 
 export type WorkflowRunStatus =
   | "running"
@@ -38,17 +36,6 @@ export interface WorkflowStep {
   timestamp: string;
   detail: string;
 }
-
-export interface DetectionBox {
-  className: string;
-  confidence: number;
-  xMin: number;
-  yMin: number;
-  xMax: number;
-  yMax: number;
-}
-
-export type ModelMode = "real_yolo" | "demo_mock";
 
 export interface UserRecord {
   id: string;
@@ -118,36 +105,11 @@ export interface WorkflowRunRecord {
   id: string;
   type: WorkflowType;
   relatedLeadId: string | null;
-  relatedAlertId: string | null;
   status: WorkflowRunStatus;
   steps: WorkflowStep[];
   errorMessage: string | null;
   startedAt: Date;
   finishedAt: Date | null;
-}
-
-export interface DetectionRecordEntity {
-  id: string;
-  imageName: string;
-  imagePath: string | null;
-  detections: DetectionBox[];
-  personCount: number;
-  helmetCount: number;
-  modelMode: ModelMode;
-  createdAt: Date;
-}
-
-export interface SafetyAlertRecord {
-  id: string;
-  detectionRecordId: string;
-  status: AlertStatus;
-  messageDraft: string;
-  approvedById: string | null;
-  approvedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-  detectionRecord?: DetectionRecordEntity;
-  approvedBy?: PublicUser | null;
 }
 
 export interface AuditLogRecord {
@@ -178,46 +140,17 @@ export interface LeadDetail extends LeadRecord {
   auditLogs: AuditLogRecord[];
 }
 
-export interface SafetyAlertDetail extends SafetyAlertRecord {
-  detectionRecord: DetectionRecordEntity;
-  approvedBy: PublicUser | null;
-  workflowRuns: WorkflowRunRecord[];
-  auditLogs: AuditLogRecord[];
-}
-
 export interface DashboardSummary {
   totals: {
     totalLeads: number;
     newLeads: number;
     qualifiedLeads: number;
     followUpDue: number;
-    safetyAlerts: number;
-    pendingSafetyAlerts: number;
-    approvedEmails: number;
     pendingEmails: number;
+    approvedEmails: number;
   };
   leadsBySource: Array<{ label: string; count: number }>;
   leadsByCampaign: Array<{ label: string; count: number }>;
   leadsByStatus: Array<{ status: string; count: number }>;
   isDemoDataNotice: string;
-}
-
-export interface VisionHealthResponse {
-  reachable: boolean;
-  status: "ok" | "degraded" | "unreachable";
-  modelMode: ModelMode | "unknown";
-  modelFileExists: boolean;
-  modelPathConfigured: string;
-  message: string;
-  error?: string;
-}
-
-export interface VisionDetectResponse {
-  modelMode: ModelMode;
-  detections: DetectionBox[];
-  personCount: number;
-  helmetCount: number;
-  imageWidth?: number;
-  imageHeight?: number;
-  notice?: string;
 }

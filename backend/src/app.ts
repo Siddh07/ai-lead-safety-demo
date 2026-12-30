@@ -2,7 +2,6 @@ import bcrypt from "bcryptjs";
 import cors from "cors";
 import express, { NextFunction, Request, Response } from "express";
 import jwt, { SignOptions } from "jsonwebtoken";
-import multer from "multer";
 import { AppEnv } from "./config/env";
 import {
   AppError,
@@ -21,7 +20,6 @@ import { AppRepository } from "./repositories/types";
 import { AIProvider } from "./services/ai-provider.service";
 import { EmailService } from "./services/email.service";
 import { N8nWebhookService } from "./services/n8n.service";
-import { VisionClient } from "./services/vision-client.service";
 import { WorkflowService } from "./services/workflow.service";
 
 export interface AppDependencies {
@@ -30,15 +28,8 @@ export interface AppDependencies {
   aiProvider: AIProvider;
   aiNotice: string;
   emailService: EmailService;
-  visionClient: VisionClient;
   n8nService: N8nWebhookService;
 }
-
-const ALLOWED_IMAGE_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
 
 function asyncHandler(
   fn: (req: AuthenticatedRequest, res: Response) => Promise<void>
@@ -49,15 +40,13 @@ function asyncHandler(
 }
 
 export function createApp(deps: AppDependencies) {
-  const { env, repo, aiProvider, aiNotice, emailService, visionClient, n8nService } =
-    deps;
+  const { env, repo, aiProvider, aiNotice, emailService, n8nService } = deps;
 
   const app = express();
   const workflowService = new WorkflowService(
     repo,
     aiProvider,
     emailService,
-    visionClient,
     n8nService
   );
   const requireAuth = createAuthMiddleware(env.JWT_SECRET);
@@ -81,39 +70,16 @@ export function createApp(deps: AppDependencies) {
 
   app.use(express.json({ limit: "1mb" }));
 
-  const upload = multer({
-    storage: multer.memoryStorage(),
-    limits: {
-      fileSize: env.MAX_UPLOAD_MB * 1024 * 1024,
-    },
-    fileFilter: (_req, file, cb) => {
-      if (!ALLOWED_IMAGE_MIME_TYPES.has(file.mimetype)) {
-        cb(
-          new AppError(
-            400,
-            "INVALID_FILE_TYPE",
-            "Only JPEG, PNG, and WEBP image uploads are allowed."
-          )
-        );
-        return;
-      }
-      cb(null, true);
-    },
-  });
-
   // Public health endpoint (never leaks secrets)
   app.get(
     "/api/health",
     asyncHandler(async (_req, res) => {
-      const [dbHealth, visionHealth] = await Promise.all([
-        repo.ping(),
-        visionClient.checkHealth(),
-      ]);
+      const dbHealth = await repo.ping();
 
       const overallStatus = dbHealth.ok ? "ok" : "degraded";
       res.status(dbHealth.ok ? 200 : 503).json({
         status: overallStatus,
-        service: "ai-lead-safety-demo-backend",
+        service: "ai-lead-workflow-demo-backend",
         timestamp: new Date().toISOString(),
         demoMode: env.DEMO_MODE,
         emailMode: env.EMAIL_MODE,
@@ -124,13 +90,11 @@ export function createApp(deps: AppDependencies) {
           notice: aiNotice,
         },
         n8nWebhookEnabled: n8nService.enabled,
-        maxUploadMb: env.MAX_UPLOAD_MB,
         services: {
           backend: { status: "ok" },
           database: dbHealth.ok
             ? { status: "ok" }
             : { status: "error", message: dbHealth.error ?? "Database unreachable" },
-          visionService: visionHealth,
         },
       });
     })
@@ -389,104 +353,6 @@ export function createApp(deps: AppDependencies) {
     })
   );
 
-  // Image detection upload -> calls Python FastAPI YOLO service
-  app.post(
-    "/api/detections",
-    requireAuth,
-    upload.single("image"),
-    asyncHandler(async (req, res) => {
-      if (!req.file) {
-        throw new AppError(
-          400,
-          "IMAGE_REQUIRED",
-          "Upload an image file using form field 'image'."
-        );
-      }
-
-      const output = await workflowService.runSafetyDetectionWorkflow(
-        req.file.buffer,
-        req.file.originalname,
-        req.file.mimetype,
-        req.user!.id
-      );
-
-      res.status(201).json(output);
-    })
-  );
-
-  // List detection records
-  app.get(
-    "/api/detections",
-    requireAuth,
-    asyncHandler(async (req, res) => {
-      const limit = Math.min(Number(req.query.limit) || 50, 200);
-      const detections = await repo.listDetectionRecords(limit);
-      res.json({ detections });
-    })
-  );
-
-  // List safety alerts
-  app.get(
-    "/api/safety-alerts",
-    requireAuth,
-    asyncHandler(async (_req, res) => {
-      const alerts = await repo.listSafetyAlerts();
-      res.json({ alerts });
-    })
-  );
-
-  // Safety alert detail
-  app.get(
-    "/api/safety-alerts/:id",
-    requireAuth,
-    asyncHandler(async (req, res) => {
-      const detail = await repo.getSafetyAlertDetail(String(req.params.id));
-      if (!detail) {
-        throw new AppError(404, "NOT_FOUND", "Safety alert not found.");
-      }
-      res.json({ alert: detail });
-    })
-  );
-
-  // Approve safety alert
-  app.post(
-    "/api/safety-alerts/:id/approve",
-    requireAuth,
-    asyncHandler(async (req, res) => {
-      const parsed = approvalActionSchema.safeParse(req.body ?? {});
-      if (!parsed.success) {
-        throw new AppError(400, "VALIDATION_ERROR", "Invalid approval payload.");
-      }
-      const alert = await workflowService.resolveSafetyAlert(
-        String(req.params.id),
-        "approved",
-        req.user!.id,
-        parsed.data.note
-      );
-      res.json({ alert });
-    })
-  );
-
-  // Reject safety alert
-  app.post(
-    "/api/safety-alerts/:id/reject",
-    requireAuth,
-    asyncHandler(async (req, res) => {
-      const parsed = approvalActionSchema.safeParse(req.body ?? {});
-      if (!parsed.success) {
-        throw new AppError(400, "VALIDATION_ERROR", "Invalid rejection payload.");
-      }
-      const alert = await workflowService.resolveSafetyAlert(
-        String(req.params.id),
-        "rejected",
-        req.user!.id,
-        parsed.data.note
-      );
-      res.json({ alert });
-    })
-  );
-
-  // 404 handler for unknown API routes
   app.use("/api", (_req, _res, next) => {
     next(new AppError(404, "NOT_FOUND", "API endpoint not found."));
   });

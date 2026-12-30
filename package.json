@@ -1,8 +1,8 @@
 {
-  "name": "ai-lead-safety-demo",
+  "name": "ai-lead-workflow-demo",
   "version": "0.1.0",
   "private": true,
-  "description": "Learning demo project connecting GTM lead capture, agentic workflow automation with human approval, CRM dashboard, and YOLO helmet detection.",
+  "description": "Learning demo project connecting GTM lead capture, agentic workflow automation with human approval, and a CRM dashboard.",
   "scripts": {
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",

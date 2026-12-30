@@ -227,7 +227,7 @@ export function DashboardPage() {
         { label: "New leads", value: summary.totals.newLeads },
         { label: "Qualified leads", value: summary.totals.qualifiedLeads },
         { label: "Follow-ups due", value: summary.totals.followUpDue },
-        { label: "Safety alerts", value: summary.totals.safetyAlerts },
+        { label: "Pending emails", value: summary.totals.pendingEmails },
         { label: "Approved emails", value: summary.totals.approvedEmails },
       ]
     : [];

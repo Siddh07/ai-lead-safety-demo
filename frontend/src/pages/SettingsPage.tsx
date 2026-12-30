@@ -71,8 +71,7 @@ export function SettingsPage() {
         <p className="text-sm text-[var(--ink-muted)]">Checking services...</p>
       ) : health ? (
         <div className="space-y-6">
-          {/* Health cards */}
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             <div className="panel p-5">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
@@ -105,29 +104,8 @@ export function SettingsPage() {
                   : health.services.database.message ?? "Database connection failed."}
               </p>
             </div>
-
-            <div className="panel p-5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
-                  Python YOLO service
-                </h2>
-                <Badge
-                  tone={statusTone(
-                    health.services.visionService.reachable
-                      ? health.services.visionService.status
-                      : "unreachable"
-                  )}
-                >
-                  {health.services.visionService.reachable ? "Reachable" : "Unreachable"}
-                </Badge>
-              </div>
-              <p className="mt-2 text-xs text-[var(--ink-secondary)]">
-                {health.services.visionService.message}
-              </p>
-            </div>
           </div>
 
-          {/* Runtime mode summary */}
           <section className="panel overflow-hidden">
             <div className="border-b border-[var(--border-hairline)] px-5 py-4">
               <h2 className="text-base font-semibold text-[var(--ink-primary)]">
@@ -140,17 +118,6 @@ export function SettingsPage() {
                   label: "Demo mode status",
                   value: health.demoMode ? "Enabled (learning demo)" : "Disabled",
                   tone: health.demoMode ? "amber" : "slate",
-                },
-                {
-                  label: "YOLO model file status",
-                  value: health.services.visionService.reachable
-                    ? `${
-                        health.services.visionService.modelFileExists
-                          ? "Model file found"
-                          : "Model file missing"
-                      } (${formatStatus(health.services.visionService.modelMode)})`
-                    : "Unknown (vision service offline)",
-                  tone: statusTone(health.services.visionService.modelMode),
                 },
                 {
                   label: "Email mode status",
@@ -172,11 +139,6 @@ export function SettingsPage() {
                     : "Off (backend service layer standalone)",
                   tone: "slate",
                 },
-                {
-                  label: "Max upload limit",
-                  value: `${health.maxUploadMb} MB (JPEG, PNG, WEBP)`,
-                  tone: "slate",
-                },
               ].map((row) => (
                 <div
                   key={row.label}
@@ -195,7 +157,6 @@ export function SettingsPage() {
             </dl>
           </section>
 
-          {/* GTM test link */}
           <section className="panel p-5">
             <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
               Campaign attribution test URL

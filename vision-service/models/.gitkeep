@@ -1,2 +1,0 @@
-# Place a trained Ultralytics YOLO model file (for example best.pt) in this directory
-# locally. All *.pt files are excluded by .gitignore so weights are never committed.

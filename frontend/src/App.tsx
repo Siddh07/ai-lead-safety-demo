@@ -5,8 +5,6 @@ import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { WorkflowsPage } from "./pages/WorkflowsPage";
-import { DetectionsPage } from "./pages/DetectionsPage";
-import { SafetyAlertsPage } from "./pages/SafetyAlertsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -47,22 +45,6 @@ export function App() {
             element={
               <ProtectedRoute>
                 <WorkflowsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/detections"
-            element={
-              <ProtectedRoute>
-                <DetectionsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/safety-alerts"
-            element={
-              <ProtectedRoute>
-                <SafetyAlertsPage />
               </ProtectedRoute>
             }
           />

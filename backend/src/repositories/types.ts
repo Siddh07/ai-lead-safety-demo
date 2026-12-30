@@ -1,20 +1,14 @@
 import {
-  AlertStatus,
   AuditLogRecord,
   DashboardSummary,
-  DetectionBox,
-  DetectionRecordEntity,
   EmailDraftRecord,
   EmailDraftStatus,
   FollowUpTaskRecord,
   LeadDetail,
   LeadRecord,
   LeadStatus,
-  ModelMode,
   NoteRecord,
   PublicUser,
-  SafetyAlertDetail,
-  SafetyAlertRecord,
   UserRecord,
   WorkflowRunRecord,
   WorkflowRunStatus,
@@ -101,7 +95,6 @@ export interface AppRepository {
   createWorkflowRun(input: {
     type: WorkflowType;
     relatedLeadId?: string | null;
-    relatedAlertId?: string | null;
     status: WorkflowRunStatus;
     steps: WorkflowStep[];
     errorMessage?: string | null;
@@ -112,7 +105,6 @@ export interface AppRepository {
     id: string,
     input: {
       relatedLeadId?: string | null;
-      relatedAlertId?: string | null;
       status: WorkflowRunStatus;
       steps: WorkflowStep[];
       errorMessage?: string | null;
@@ -120,35 +112,7 @@ export interface AppRepository {
     }
   ): Promise<WorkflowRunRecord>;
   findLatestWorkflowRunByLead(leadId: string): Promise<WorkflowRunRecord | null>;
-  findLatestWorkflowRunByAlert(alertId: string): Promise<WorkflowRunRecord | null>;
   listWorkflowRuns(limit?: number): Promise<WorkflowRunRecord[]>;
-
-  createDetectionRecord(input: {
-    imageName: string;
-    imagePath: string | null;
-    detections: DetectionBox[];
-    personCount: number;
-    helmetCount: number;
-    modelMode: ModelMode;
-  }): Promise<DetectionRecordEntity>;
-  listDetectionRecords(limit?: number): Promise<Array<DetectionRecordEntity & { alertStatus: string | null; alertId: string | null }>>;
-
-  createSafetyAlert(input: {
-    detectionRecordId: string;
-    status?: AlertStatus;
-    messageDraft: string;
-  }): Promise<SafetyAlertRecord>;
-  listSafetyAlerts(): Promise<SafetyAlertRecord[]>;
-  getSafetyAlertDetail(id: string): Promise<SafetyAlertDetail | null>;
-  findSafetyAlertById(id: string): Promise<SafetyAlertRecord | null>;
-  updateSafetyAlert(
-    id: string,
-    input: {
-      status: AlertStatus;
-      approvedById: string;
-      approvedAt: Date;
-    }
-  ): Promise<SafetyAlertRecord>;
 
   createAuditLog(input: {
     actorId: string | null;

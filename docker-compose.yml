@@ -1,4 +1,4 @@
-# Local Docker Compose setup for AI Lead and Safety Workflow Demo.
+# Local Docker Compose setup for AI Lead Workflow Demo.
 # Copy .env.example to .env and replace placeholder passwords/secrets before running:
 #   docker compose up --build
 
@@ -20,25 +20,6 @@ services:
       timeout: 5s
       retries: 10
 
-  vision-service:
-    build:
-      context: ./vision-service
-    restart: unless-stopped
-    environment:
-      YOLO_MODEL_PATH: /app/models/best.pt
-      YOLO_CONFIDENCE_THRESHOLD: ${YOLO_CONFIDENCE_THRESHOLD:-0.25}
-      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
-    volumes:
-      - ./vision-service/models:/app/models:ro
-    ports:
-      - "${VISION_PORT:-8000}:8000"
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-
   backend:
     build:
       context: ./backend
@@ -46,8 +27,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      vision-service:
-        condition: service_started
     environment:
       NODE_ENV: development
       BACKEND_PORT: 4000
@@ -62,9 +41,6 @@ services:
       EMAIL_MODE: ${EMAIL_MODE:-simulate}
       AI_PROVIDER: ${AI_PROVIDER:-mock}
       N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-}
-      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
-      VISION_SERVICE_URL: http://vision-service:8000
-      VISION_SERVICE_TIMEOUT_MS: ${VISION_SERVICE_TIMEOUT_MS:-15000}
     ports:
       - "${BACKEND_PORT:-4000}:4000"
 
@@ -72,7 +48,6 @@ services:
     build:
       context: ./frontend
       args:
-        # Uses relative nginx proxy path /api inside Docker Compose
         VITE_API_BASE_URL: ""
     restart: unless-stopped
     depends_on:

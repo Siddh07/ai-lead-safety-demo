@@ -30,3 +30,7 @@ datasets/
 Thumbs.db
 .vscode/
 .idea/
+
+# Isolated local demo PostgreSQL data directory
+.pgdata-demo/
+

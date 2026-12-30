@@ -3,8 +3,6 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   GitBranch,
-  ScanEye,
-  ShieldAlert,
   Settings,
   ExternalLink,
   LogOut,
@@ -16,8 +14,6 @@ import { useAuth } from "../lib/auth";
 const NAV_ITEMS = [
   { to: "/dashboard", label: "CRM dashboard", icon: LayoutDashboard },
   { to: "/workflows", label: "Workflows", icon: GitBranch },
-  { to: "/detections", label: "YOLO detection", icon: ScanEye },
-  { to: "/safety-alerts", label: "Safety alerts", icon: ShieldAlert },
   { to: "/settings", label: "System & settings", icon: Settings },
 ];
 
@@ -47,13 +43,13 @@ export function AdminLayout({
         <Link to="/dashboard" className="block" onClick={() => setMobileOpen(false)}>
           <div className="flex items-center gap-2.5">
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#161B22] text-xs font-semibold text-white">
-              LS
+              LW
             </span>
             <div className="min-w-0">
               <div className="truncate font-['Space_Grotesk'] text-sm font-semibold text-[var(--ink-primary)]">
-                Lead & Safety Demo
+                AI Lead Workflow
               </div>
-              <div className="text-xs text-[var(--ink-secondary)]">Operations console</div>
+              <div className="text-xs text-[var(--ink-secondary)]">CRM & approval demo</div>
             </div>
           </div>
         </Link>
@@ -125,7 +121,7 @@ export function AdminLayout({
       {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--surface-panel)] px-4 py-3 lg:hidden">
         <div className="font-['Space_Grotesk'] text-sm font-semibold text-[var(--ink-primary)]">
-          Lead & Safety Demo
+          AI Lead Workflow Demo
         </div>
         <button
           type="button"

@@ -1,22 +1,16 @@
 import { Prisma, PrismaClient } from "@prisma/client";
 import { normalizeText } from "../domain/scoring";
 import {
-  AlertStatus,
   AuditLogRecord,
   DashboardSummary,
-  DetectionBox,
-  DetectionRecordEntity,
   EmailDraftRecord,
   EmailDraftStatus,
   FollowUpTaskRecord,
   LeadDetail,
   LeadRecord,
   LeadStatus,
-  ModelMode,
   NoteRecord,
   PublicUser,
-  SafetyAlertDetail,
-  SafetyAlertRecord,
   TaskStatus,
   UserRecord,
   WorkflowRunRecord,
@@ -68,7 +62,6 @@ function toWorkflowRun(row: {
   id: string;
   type: string;
   relatedLeadId: string | null;
-  relatedAlertId: string | null;
   status: string;
   steps: Prisma.JsonValue;
   errorMessage: string | null;
@@ -82,25 +75,6 @@ function toWorkflowRun(row: {
     steps: Array.isArray(row.steps)
       ? (row.steps as unknown as WorkflowStep[])
       : [],
-  };
-}
-
-function toDetection(row: {
-  id: string;
-  imageName: string;
-  imagePath: string | null;
-  detections: Prisma.JsonValue;
-  personCount: number;
-  helmetCount: number;
-  modelMode: string;
-  createdAt: Date;
-}): DetectionRecordEntity {
-  return {
-    ...row,
-    detections: Array.isArray(row.detections)
-      ? (row.detections as unknown as DetectionBox[])
-      : [],
-    modelMode: row.modelMode === "real_yolo" ? "real_yolo" : "demo_mock",
   };
 }
 
@@ -370,7 +344,6 @@ export class PrismaRepository implements AppRepository {
   async createWorkflowRun(input: {
     type: WorkflowType;
     relatedLeadId?: string | null;
-    relatedAlertId?: string | null;
     status: WorkflowRunStatus;
     steps: WorkflowStep[];
     errorMessage?: string | null;
@@ -381,7 +354,6 @@ export class PrismaRepository implements AppRepository {
       data: {
         type: input.type,
         relatedLeadId: input.relatedLeadId ?? null,
-        relatedAlertId: input.relatedAlertId ?? null,
         status: input.status,
         steps: input.steps as unknown as Prisma.InputJsonValue,
         errorMessage: input.errorMessage ?? null,
@@ -396,7 +368,6 @@ export class PrismaRepository implements AppRepository {
     id: string,
     input: {
       relatedLeadId?: string | null;
-      relatedAlertId?: string | null;
       status: WorkflowRunStatus;
       steps: WorkflowStep[];
       errorMessage?: string | null;
@@ -408,9 +379,6 @@ export class PrismaRepository implements AppRepository {
       data: {
         ...(input.relatedLeadId !== undefined
           ? { relatedLeadId: input.relatedLeadId }
-          : {}),
-        ...(input.relatedAlertId !== undefined
-          ? { relatedAlertId: input.relatedAlertId }
           : {}),
         status: input.status,
         steps: input.steps as unknown as Prisma.InputJsonValue,
@@ -431,168 +399,12 @@ export class PrismaRepository implements AppRepository {
     return row ? toWorkflowRun(row) : null;
   }
 
-  async findLatestWorkflowRunByAlert(
-    alertId: string
-  ): Promise<WorkflowRunRecord | null> {
-    const row = await this.prisma.workflowRun.findFirst({
-      where: { relatedAlertId: alertId },
-      orderBy: { startedAt: "desc" },
-    });
-    return row ? toWorkflowRun(row) : null;
-  }
-
   async listWorkflowRuns(limit = 50): Promise<WorkflowRunRecord[]> {
     const rows = await this.prisma.workflowRun.findMany({
       orderBy: { startedAt: "desc" },
       take: limit,
     });
     return rows.map(toWorkflowRun);
-  }
-
-  async createDetectionRecord(input: {
-    imageName: string;
-    imagePath: string | null;
-    detections: DetectionBox[];
-    personCount: number;
-    helmetCount: number;
-    modelMode: ModelMode;
-  }): Promise<DetectionRecordEntity> {
-    const created = await this.prisma.detectionRecord.create({
-      data: {
-        imageName: input.imageName,
-        imagePath: input.imagePath,
-        detections: input.detections as unknown as Prisma.InputJsonValue,
-        personCount: input.personCount,
-        helmetCount: input.helmetCount,
-        modelMode: input.modelMode,
-      },
-    });
-    return toDetection(created);
-  }
-
-  async listDetectionRecords(limit = 50) {
-    const rows = await this.prisma.detectionRecord.findMany({
-      orderBy: { createdAt: "desc" },
-      take: limit,
-      include: {
-        safetyAlerts: {
-          orderBy: { createdAt: "desc" },
-          take: 1,
-          select: { id: true, status: true },
-        },
-      },
-    });
-    return rows.map((row) => ({
-      ...toDetection(row),
-      alertStatus: row.safetyAlerts[0]?.status ?? null,
-      alertId: row.safetyAlerts[0]?.id ?? null,
-    }));
-  }
-
-  async createSafetyAlert(input: {
-    detectionRecordId: string;
-    status?: AlertStatus;
-    messageDraft: string;
-  }): Promise<SafetyAlertRecord> {
-    const created = await this.prisma.safetyAlert.create({
-      data: {
-        detectionRecordId: input.detectionRecordId,
-        status: input.status ?? "pending_approval",
-        messageDraft: input.messageDraft,
-      },
-      include: {
-        detectionRecord: true,
-        approvedBy: { select: publicUserSelect },
-      },
-    });
-    return {
-      ...created,
-      status: created.status as AlertStatus,
-      detectionRecord: toDetection(created.detectionRecord),
-    };
-  }
-
-  async listSafetyAlerts(): Promise<SafetyAlertRecord[]> {
-    const rows = await this.prisma.safetyAlert.findMany({
-      orderBy: { createdAt: "desc" },
-      include: {
-        detectionRecord: true,
-        approvedBy: { select: publicUserSelect },
-      },
-    });
-    return rows.map((row) => ({
-      ...row,
-      status: row.status as AlertStatus,
-      detectionRecord: toDetection(row.detectionRecord),
-    }));
-  }
-
-  async findSafetyAlertById(id: string): Promise<SafetyAlertRecord | null> {
-    const row = await this.prisma.safetyAlert.findUnique({
-      where: { id },
-      include: {
-        detectionRecord: true,
-        approvedBy: { select: publicUserSelect },
-      },
-    });
-    if (!row) return null;
-    return {
-      ...row,
-      status: row.status as AlertStatus,
-      detectionRecord: toDetection(row.detectionRecord),
-    };
-  }
-
-  async getSafetyAlertDetail(id: string): Promise<SafetyAlertDetail | null> {
-    const row = await this.prisma.safetyAlert.findUnique({
-      where: { id },
-      include: {
-        detectionRecord: true,
-        approvedBy: { select: publicUserSelect },
-        workflowRuns: { orderBy: { startedAt: "desc" } },
-      },
-    });
-    if (!row) return null;
-    const auditRows = await this.prisma.auditLog.findMany({
-      where: { entityType: "safety_alert", entityId: id },
-      orderBy: { createdAt: "desc" },
-      include: { actor: { select: publicUserSelect } },
-    });
-    return {
-      ...row,
-      status: row.status as AlertStatus,
-      detectionRecord: toDetection(row.detectionRecord),
-      approvedBy: row.approvedBy,
-      workflowRuns: row.workflowRuns.map(toWorkflowRun),
-      auditLogs: auditRows.map(toAuditLog),
-    };
-  }
-
-  async updateSafetyAlert(
-    id: string,
-    input: {
-      status: AlertStatus;
-      approvedById: string;
-      approvedAt: Date;
-    }
-  ): Promise<SafetyAlertRecord> {
-    const updated = await this.prisma.safetyAlert.update({
-      where: { id },
-      data: {
-        status: input.status,
-        approvedById: input.approvedById,
-        approvedAt: input.approvedAt,
-      },
-      include: {
-        detectionRecord: true,
-        approvedBy: { select: publicUserSelect },
-      },
-    });
-    return {
-      ...updated,
-      status: updated.status as AlertStatus,
-      detectionRecord: toDetection(updated.detectionRecord),
-    };
   }
 
   async createAuditLog(input: {
@@ -628,12 +440,11 @@ export class PrismaRepository implements AppRepository {
   }
 
   async getDashboardSummary(): Promise<DashboardSummary> {
-    const [leads, tasks, alerts, emails] = await Promise.all([
+    const [leads, tasks, emails] = await Promise.all([
       this.prisma.lead.findMany({
         select: { status: true, utmSource: true, utmCampaign: true },
       }),
       this.prisma.followUpTask.count({ where: { status: "open" } }),
-      this.prisma.safetyAlert.findMany({ select: { status: true } }),
       this.prisma.emailDraft.findMany({ select: { status: true } }),
     ]);
 
@@ -665,14 +476,11 @@ export class PrismaRepository implements AppRepository {
         newLeads,
         qualifiedLeads,
         followUpDue: tasks,
-        safetyAlerts: alerts.length,
-        pendingSafetyAlerts: alerts.filter((a) => a.status === "pending_approval")
+        pendingEmails: emails.filter((e) => e.status === "pending_approval")
           .length,
         approvedEmails: emails.filter(
           (e) => e.status === "approved_simulated_sent"
         ).length,
-        pendingEmails: emails.filter((e) => e.status === "pending_approval")
-          .length,
       },
       leadsBySource: toSortedArray(sourceMap),
       leadsByCampaign: toSortedArray(campaignMap),

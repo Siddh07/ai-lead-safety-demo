@@ -56,7 +56,7 @@ export function LoginPage() {
                 Demo admin sign in
               </h1>
               <p className="text-xs text-[var(--ink-secondary)]">
-                JWT-protected console for approvals and CV checks
+                JWT-protected CRM and workflow approval console
               </p>
             </div>
           </div>

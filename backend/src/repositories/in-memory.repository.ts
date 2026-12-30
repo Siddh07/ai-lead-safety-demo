@@ -1,22 +1,16 @@
 import crypto from "crypto";
 import { normalizeText } from "../domain/scoring";
 import {
-  AlertStatus,
   AuditLogRecord,
   DashboardSummary,
-  DetectionBox,
-  DetectionRecordEntity,
   EmailDraftRecord,
   EmailDraftStatus,
   FollowUpTaskRecord,
   LeadDetail,
   LeadRecord,
   LeadStatus,
-  ModelMode,
   NoteRecord,
   PublicUser,
-  SafetyAlertDetail,
-  SafetyAlertRecord,
   UserRecord,
   WorkflowRunRecord,
   WorkflowRunStatus,
@@ -41,8 +35,6 @@ export class InMemoryRepository implements AppRepository {
   private drafts: EmailDraftRecord[] = [];
   private notes: NoteRecord[] = [];
   private workflowRuns: WorkflowRunRecord[] = [];
-  private detections: DetectionRecordEntity[] = [];
-  private alerts: SafetyAlertRecord[] = [];
   private auditLogs: AuditLogRecord[] = [];
 
   async ping(): Promise<{ ok: boolean; error?: string }> {
@@ -279,7 +271,6 @@ export class InMemoryRepository implements AppRepository {
   async createWorkflowRun(input: {
     type: WorkflowType;
     relatedLeadId?: string | null;
-    relatedAlertId?: string | null;
     status: WorkflowRunStatus;
     steps: WorkflowStep[];
     errorMessage?: string | null;
@@ -290,7 +281,6 @@ export class InMemoryRepository implements AppRepository {
       id: makeId("wf"),
       type: input.type,
       relatedLeadId: input.relatedLeadId ?? null,
-      relatedAlertId: input.relatedAlertId ?? null,
       status: input.status,
       steps: [...input.steps],
       errorMessage: input.errorMessage ?? null,
@@ -305,7 +295,6 @@ export class InMemoryRepository implements AppRepository {
     id: string,
     input: {
       relatedLeadId?: string | null;
-      relatedAlertId?: string | null;
       status: WorkflowRunStatus;
       steps: WorkflowStep[];
       errorMessage?: string | null;
@@ -315,7 +304,6 @@ export class InMemoryRepository implements AppRepository {
     const run = this.workflowRuns.find((w) => w.id === id);
     if (!run) throw new Error(`WorkflowRun ${id} not found`);
     if (input.relatedLeadId !== undefined) run.relatedLeadId = input.relatedLeadId;
-    if (input.relatedAlertId !== undefined) run.relatedAlertId = input.relatedAlertId;
     run.status = input.status;
     run.steps = [...input.steps];
     run.errorMessage = input.errorMessage ?? null;
@@ -332,154 +320,11 @@ export class InMemoryRepository implements AppRepository {
     return rows[0] ? { ...rows[0] } : null;
   }
 
-  async findLatestWorkflowRunByAlert(
-    alertId: string
-  ): Promise<WorkflowRunRecord | null> {
-    const rows = this.workflowRuns
-      .filter((w) => w.relatedAlertId === alertId)
-      .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
-    return rows[0] ? { ...rows[0] } : null;
-  }
-
   async listWorkflowRuns(limit = 50): Promise<WorkflowRunRecord[]> {
     return this.workflowRuns
       .slice()
       .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())
       .slice(0, limit);
-  }
-
-  async createDetectionRecord(input: {
-    imageName: string;
-    imagePath: string | null;
-    detections: DetectionBox[];
-    personCount: number;
-    helmetCount: number;
-    modelMode: ModelMode;
-  }): Promise<DetectionRecordEntity> {
-    const record: DetectionRecordEntity = {
-      id: makeId("det"),
-      imageName: input.imageName,
-      imagePath: input.imagePath,
-      detections: [...input.detections],
-      personCount: input.personCount,
-      helmetCount: input.helmetCount,
-      modelMode: input.modelMode,
-      createdAt: new Date(),
-    };
-    this.detections.push(record);
-    return { ...record };
-  }
-
-  async listDetectionRecords(limit = 50) {
-    return this.detections
-      .slice()
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .slice(0, limit)
-      .map((det) => {
-        const alert = this.alerts.find((a) => a.detectionRecordId === det.id);
-        return {
-          ...det,
-          alertStatus: alert?.status ?? null,
-          alertId: alert?.id ?? null,
-        };
-      });
-  }
-
-  async createSafetyAlert(input: {
-    detectionRecordId: string;
-    status?: AlertStatus;
-    messageDraft: string;
-  }): Promise<SafetyAlertRecord> {
-    const now = new Date();
-    const alert: SafetyAlertRecord = {
-      id: makeId("alert"),
-      detectionRecordId: input.detectionRecordId,
-      status: input.status ?? "pending_approval",
-      messageDraft: input.messageDraft,
-      approvedById: null,
-      approvedAt: null,
-      createdAt: now,
-      updatedAt: now,
-    };
-    this.alerts.push(alert);
-    const detection = this.detections.find((d) => d.id === input.detectionRecordId);
-    return { ...alert, detectionRecord: detection, approvedBy: null };
-  }
-
-  async listSafetyAlerts(): Promise<SafetyAlertRecord[]> {
-    return this.alerts
-      .slice()
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .map((alert) => ({
-        ...alert,
-        detectionRecord: this.detections.find(
-          (d) => d.id === alert.detectionRecordId
-        ),
-        approvedBy: alert.approvedById
-          ? toPublicUser(this.users.find((u) => u.id === alert.approvedById)!)
-          : null,
-      }));
-  }
-
-  async findSafetyAlertById(id: string): Promise<SafetyAlertRecord | null> {
-    const alert = this.alerts.find((a) => a.id === id);
-    if (!alert) return null;
-    return {
-      ...alert,
-      detectionRecord: this.detections.find(
-        (d) => d.id === alert.detectionRecordId
-      ),
-      approvedBy: alert.approvedById
-        ? toPublicUser(this.users.find((u) => u.id === alert.approvedById)!)
-        : null,
-    };
-  }
-
-  async getSafetyAlertDetail(id: string): Promise<SafetyAlertDetail | null> {
-    const alert = this.alerts.find((a) => a.id === id);
-    if (!alert) return null;
-    const det = this.detections.find((d) => d.id === alert.detectionRecordId);
-    if (!det) return null;
-    const approver = alert.approvedById
-      ? this.users.find((u) => u.id === alert.approvedById)
-      : null;
-
-    return {
-      ...alert,
-      detectionRecord: det,
-      approvedBy: approver ? toPublicUser(approver) : null,
-      workflowRuns: this.workflowRuns
-        .filter((w) => w.relatedAlertId === id)
-        .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime()),
-      auditLogs: this.auditLogs
-        .filter((a) => a.entityType === "safety_alert" && a.entityId === id)
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
-    };
-  }
-
-  async updateSafetyAlert(
-    id: string,
-    input: {
-      status: AlertStatus;
-      approvedById: string;
-      approvedAt: Date;
-    }
-  ): Promise<SafetyAlertRecord> {
-    const alert = this.alerts.find((a) => a.id === id);
-    if (!alert) throw new Error(`SafetyAlert ${id} not found`);
-    alert.status = input.status;
-    alert.approvedById = input.approvedById;
-    alert.approvedAt = input.approvedAt;
-    alert.updatedAt = new Date();
-    return {
-      ...alert,
-      detectionRecord: this.detections.find(
-        (d) => d.id === alert.detectionRecordId
-      ),
-      approvedBy: toPublicUser(
-        this.users.find((u) => u.id === input.approvedById)!
-      ),
-    };
   }
 
   async createAuditLog(input: {
@@ -539,15 +384,11 @@ export class InMemoryRepository implements AppRepository {
         newLeads,
         qualifiedLeads,
         followUpDue: this.tasks.filter((t) => t.status === "open").length,
-        safetyAlerts: this.alerts.length,
-        pendingSafetyAlerts: this.alerts.filter(
-          (a) => a.status === "pending_approval"
+        pendingEmails: this.drafts.filter(
+          (e) => e.status === "pending_approval"
         ).length,
         approvedEmails: this.drafts.filter(
           (e) => e.status === "approved_simulated_sent"
-        ).length,
-        pendingEmails: this.drafts.filter(
-          (e) => e.status === "pending_approval"
         ).length,
       },
       leadsBySource: toSortedArray(sourceMap),

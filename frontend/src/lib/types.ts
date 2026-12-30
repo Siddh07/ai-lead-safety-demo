@@ -6,8 +6,6 @@ export type LeadStatus =
   | "converted"
   | "rejected";
 
-export type ModelMode = "real_yolo" | "demo_mock";
-
 export interface PublicUser {
   id: string;
   name: string;
@@ -70,9 +68,8 @@ export interface WorkflowStep {
 
 export interface WorkflowRunRecord {
   id: string;
-  type: "lead_capture" | "safety_detection";
+  type: "lead_capture";
   relatedLeadId: string | null;
-  relatedAlertId: string | null;
   status: "running" | "waiting_approval" | "completed" | "blocked" | "failed";
   steps: WorkflowStep[];
   errorMessage: string | null;
@@ -108,58 +105,14 @@ export interface LeadDetail extends LeadRecord {
   auditLogs: AuditLogRecord[];
 }
 
-export interface DetectionBox {
-  className: string;
-  confidence: number;
-  xMin: number;
-  yMin: number;
-  xMax: number;
-  yMax: number;
-}
-
-export interface DetectionRecord {
-  id: string;
-  imageName: string;
-  imagePath: string | null;
-  detections: DetectionBox[];
-  personCount: number;
-  helmetCount: number;
-  modelMode: ModelMode;
-  createdAt: string;
-  alertStatus?: string | null;
-  alertId?: string | null;
-}
-
-export interface SafetyAlertRecord {
-  id: string;
-  detectionRecordId: string;
-  status: "pending_approval" | "approved" | "rejected";
-  messageDraft: string;
-  approvedById: string | null;
-  approvedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-  detectionRecord?: DetectionRecord;
-  approvedBy?: PublicUser | null;
-}
-
-export interface SafetyAlertDetail extends SafetyAlertRecord {
-  detectionRecord: DetectionRecord;
-  approvedBy: PublicUser | null;
-  workflowRuns: WorkflowRunRecord[];
-  auditLogs: AuditLogRecord[];
-}
-
 export interface DashboardSummary {
   totals: {
     totalLeads: number;
     newLeads: number;
     qualifiedLeads: number;
     followUpDue: number;
-    safetyAlerts: number;
-    pendingSafetyAlerts: number;
-    approvedEmails: number;
     pendingEmails: number;
+    approvedEmails: number;
   };
   leadsBySource: Array<{ label: string; count: number }>;
   leadsByCampaign: Array<{ label: string; count: number }>;
@@ -180,18 +133,8 @@ export interface HealthResponse {
     notice: string;
   };
   n8nWebhookEnabled: boolean;
-  maxUploadMb: number;
   services: {
     backend: { status: string };
     database: { status: string; message?: string };
-    visionService: {
-      reachable: boolean;
-      status: string;
-      modelMode: string;
-      modelFileExists: boolean;
-      modelPathConfigured: string;
-      message: string;
-      error?: string;
-    };
   };
 }

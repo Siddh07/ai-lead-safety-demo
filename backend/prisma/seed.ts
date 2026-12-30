@@ -36,7 +36,7 @@ const DEMO_LEADS: SeedLeadSpec[] = [
     company: "Northwind Fabrication Demo",
     serviceInterest: "AI workflow",
     message:
-      "[DEMO DATA] We want to evaluate how an intake form scores campaign inquiries, prepares draft replies, and holds every message for supervisor review.",
+      "[DEMO DATA] We want to evaluate how an intake form scores campaign inquiries, prepares draft replies, and holds every message for human review.",
     utmSource: "linkedin",
     utmMedium: "organic",
     utmCampaign: "ai_workflow_demo",
@@ -48,15 +48,15 @@ const DEMO_LEADS: SeedLeadSpec[] = [
     name: "David Patel (Demo)",
     email: "david.demo@example.test",
     phone: "+1-555-0102",
-    company: "Summit Site Ops Demo",
-    serviceInterest: "computer vision",
+    company: "Summit Ops Demo",
+    serviceInterest: "GTM automation",
     message:
-      "[DEMO DATA] Interested in testing a basic helmet check prototype on warehouse images with a human review queue before sending any notifications.",
+      "[DEMO DATA] Interested in evaluating rule-based lead scoring, UTM tracking, and a human approval queue before sending follow-up emails.",
     utmSource: "google",
     utmMedium: "cpc",
-    utmCampaign: "safety_cv_sandbox",
+    utmCampaign: "gtm_workflow_sandbox",
     utmContent: "search_ad_a",
-    utmTerm: "helmet_detection_demo",
+    utmTerm: "lead_workflow_demo",
     autoApproveEmail: true,
     noteBody: "Demo note: sample approved email draft shown in simulated-sent state.",
   },
@@ -91,14 +91,14 @@ const DEMO_LEADS: SeedLeadSpec[] = [
     email: "elena.demo@example.test",
     phone: "+1-555-0105",
     company: "Redwood Build Demo",
-    serviceInterest: "computer vision",
+    serviceInterest: "AI workflow",
     message:
-      "[DEMO DATA] Reviewing how a FastAPI detection endpoint connects with Express and saves audit logs when a mock model is active.",
+      "[DEMO DATA] Reviewing how Express workflow traces and audit logs capture duplicate checks, scoring reasons, and human approval actions.",
     utmSource: "linkedin",
     utmMedium: "paid_social",
     utmCampaign: "ai_workflow_demo",
     utmContent: "case_walkthrough",
-    utmTerm: "yolo_fastapi_demo",
+    utmTerm: "crm_automation_demo",
     overrideStatus: "contacted",
     autoApproveEmail: true,
   },
@@ -264,79 +264,6 @@ async function main() {
         },
       },
     });
-  }
-
-  // Seed one clearly labelled DEMO safety detection & alert (no private photo stored)
-  const existingDet = await prisma.detectionRecord.findFirst({
-    where: { imageName: "demo_sample_site_frame.png" },
-  });
-
-  if (!existingDet) {
-    const sampleDetections = [
-      { className: "person", confidence: 0.91, xMin: 80, yMin: 60, xMax: 240, yMax: 420 },
-      { className: "person", confidence: 0.87, xMin: 310, yMin: 75, xMax: 450, yMax: 415 },
-      { className: "helmet", confidence: 0.84, xMin: 120, yMin: 62, xMax: 205, yMax: 128 },
-    ];
-
-    const det = await prisma.detectionRecord.create({
-      data: {
-        imageName: "demo_sample_site_frame.png",
-        imagePath: null,
-        detections: sampleDetections,
-        personCount: 2,
-        helmetCount: 1,
-        modelMode: "demo_mock",
-      },
-    });
-
-    const draft = await aiProvider.generateSafetyAlertDraft({
-      imageName: det.imageName,
-      personCount: det.personCount,
-      helmetCount: det.helmetCount,
-      modelMode: "demo_mock",
-      detections: sampleDetections,
-    });
-
-    const alert = await prisma.safetyAlert.create({
-      data: {
-        detectionRecordId: det.id,
-        status: "pending_approval",
-        messageDraft: `[SEEDED DEMO DATA] ${draft.message}`,
-      },
-    });
-
-    const ts = new Date().toISOString();
-    await prisma.workflowRun.create({
-      data: {
-        type: "safety_detection",
-        relatedAlertId: alert.id,
-        status: "waiting_approval",
-        steps: [
-          { key: "image_uploaded", label: "Image uploaded", status: "completed", timestamp: ts, detail: "Seeded sample record (no private image stored)." },
-          { key: "yolo_detection", label: "YOLO detection", status: "completed", timestamp: ts, detail: "DEMO MOCK sample: 2 person(s), 1 helmet." },
-          { key: "helmet_check", label: "Helmet check", status: "completed", timestamp: ts, detail: "Count gap flagged (2 persons vs 1 helmet)." },
-          { key: "alert_created", label: "Alert created", status: "completed", timestamp: ts, detail: `Created seeded demo alert ${alert.id}.` },
-          { key: "message_draft_prepared", label: "Message draft prepared", status: "completed", timestamp: ts, detail: "Draft prepared by MockAIProvider (demo mode)." },
-          { key: "human_approval", label: "Human approval", status: "waiting_human", timestamp: ts, detail: "Waiting for admin review." },
-        ],
-        startedAt: new Date(),
-        finishedAt: null,
-      },
-    });
-
-    await prisma.auditLog.create({
-      data: {
-        actorId: null,
-        action: "demo_safety_alert_seeded",
-        entityType: "safety_alert",
-        entityId: alert.id,
-        details: { demoData: true, modelMode: "demo_mock" },
-      },
-    });
-
-    console.log(`[seed] Demo safety alert created: ${alert.id}`);
-  } else {
-    console.log("[seed] Demo safety alert already exists, skipping.");
   }
 
   console.log("[seed] Finished safely.");
