@@ -10,7 +10,8 @@ A local **learning demo** showing GTM campaign lead capture, transparent rule-ba
 
 ## Screenshots
 
-- Captured: [`docs/screenshots/01-landing-utm.png`](docs/screenshots/01-landing-utm.png) *(pre-cleanup snapshot from the live local landing page)*
+- Captured:
+  ![AI Lead Workflow Demo landing page with live UTM summary](docs/screenshots/01-landing-utm.png)
 - Remaining placeholders (capture after signing into `/login`):
   - `docs/screenshots/02-crm-dashboard.png` — CRM dashboard KPIs, source/campaign bars, filterable lead table, and drawer
   - `docs/screenshots/03-workflows.png` — Lead workflow visual step flow and expandable run trace
