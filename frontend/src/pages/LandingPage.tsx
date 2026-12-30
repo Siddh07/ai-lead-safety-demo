@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircle2, AlertCircle, Link2 } from "lucide-react";
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { Badge, formatStatus, statusTone } from "../components/StatusBadge";
+import { Badge, BrandMark, formatStatus, statusTone } from "../components/StatusBadge";
 
 const SERVICE_OPTIONS = [
   "AI workflow",
@@ -86,7 +86,6 @@ export function LandingPage() {
     utm.utmSource || utm.utmMedium || utm.utmCampaign || utm.utmContent || utm.utmTerm
   );
 
-  // Live preview mirroring backend/src/domain/scoring.ts (deterministic rules)
   const livePreview = useMemo(() => {
     const companyPts = company.trim().length > 0 ? 30 : 0;
     const interestPts = HIGH_PRIORITY_INTERESTS.has(serviceInterest.trim().toLowerCase())
@@ -132,7 +131,6 @@ export function LandingPage() {
     e.preventDefault();
     setFormError(null);
     setResult(null);
-
     if (!validateClient()) return;
 
     setSubmitting(true);
@@ -175,38 +173,38 @@ export function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "var(--canvas)" }}>
+    <div className="atmos-landing-bg min-h-screen">
+      {/* Translucent top bar over the coastal slate sky band */}
       <header
         style={{
-          backgroundColor: "var(--surface)",
-          borderBottom: "1px solid var(--line)",
+          borderBottom: "1px solid rgba(255, 255, 255, 0.16)",
         }}
       >
         <div
-          className="mx-auto flex h-14 items-center justify-between px-4 sm:px-6"
+          className="mx-auto flex h-14 items-center justify-between px-4 sm:px-6 lg:px-8"
           style={{ maxWidth: "var(--container-max)" }}
         >
           <div className="flex items-center gap-2.5">
-            <span className="brand-mark">LW</span>
+            <BrandMark />
             <span
               className="text-sm font-semibold"
-              style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}
+              style={{ color: "var(--ink-on-sky)" }}
             >
               AI Lead Workflow Demo
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-5">
             <a
               href="#how-it-works"
-              className="hidden text-sm font-medium transition-colors sm:inline"
-              style={{ color: "var(--ink-secondary)" }}
+              className="hidden text-xs font-medium sm:inline"
+              style={{ color: "var(--ink-on-sky-muted)" }}
             >
               How it works
             </a>
             <Link
               to={user ? "/dashboard" : "/login"}
-              className="btn-secondary h-8 px-3 text-xs"
+              className="btn-pill h-8 px-4 text-xs"
             >
               {user ? "Open dashboard" : "Sign in"}
             </Link>
@@ -215,35 +213,39 @@ export function LandingPage() {
       </header>
 
       <main
-        className="mx-auto px-4 py-8 sm:px-6 lg:py-10"
+        className="mx-auto px-4 py-8 sm:px-6 lg:px-8 lg:py-10"
         style={{ maxWidth: "var(--container-max)" }}
       >
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)] lg:items-start">
-          {/* Left column: concise hero + live deterministic score ledger (signature moment) */}
-          <section className="flex flex-col justify-between gap-7">
+          {/* Left column: serene sky headline + frosted live score analytics deck */}
+          <section className="flex flex-col gap-6 pt-1">
             <div className="space-y-4">
               <h1
-                className="text-3xl sm:text-4xl lg:text-[2.6rem]"
-                style={{ maxWidth: "16ch", lineHeight: 1.08 }}
+                className="text-3xl font-medium sm:text-4xl lg:text-[2.65rem]"
+                style={{
+                  maxWidth: "16ch",
+                  lineHeight: 1.08,
+                  color: "var(--ink-on-sky)",
+                }}
               >
                 Campaign leads scored and held for human approval
               </h1>
 
               <p
-                className="max-w-lg text-base leading-relaxed"
-                style={{ color: "var(--ink-secondary)" }}
+                className="max-w-lg text-[15px] leading-relaxed"
+                style={{ color: "var(--ink-on-sky-muted)" }}
               >
-                Test a local workflow that reads UTM links, scores inquiries with five
-                visible rules, saves a CRM task, and pauses before simulated sending.
+                A local workflow workspace capturing UTM attribution, deterministic
+                scores, CRM tasks, and simulated drafts behind an approval gate.
               </p>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <span
                   className="inline-flex items-center gap-1.5 text-xs font-medium"
-                  style={{ color: "var(--ink-secondary)" }}
+                  style={{ color: "var(--ink-on-sky)" }}
                 >
-                  <Link2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Campaign preset
+                  <Link2 className="h-3.5 w-3.5" strokeWidth={1.6} />
+                  Preset
                 </span>
                 {SAMPLE_CAMPAIGNS.map((c) => {
                   const active = utm.utmSource.toLowerCase() === c.label.toLowerCase();
@@ -252,11 +254,14 @@ export function LandingPage() {
                       key={c.label}
                       type="button"
                       onClick={() => setSearchParams(new URLSearchParams(c.search))}
-                      className="h-7 rounded-[var(--radius-sm)] border px-2.5 text-xs font-medium transition-colors"
+                      className="h-8 rounded-full px-3.5 text-xs font-medium transition-colors"
                       style={{
-                        backgroundColor: active ? "var(--ink)" : "var(--surface)",
+                        backgroundColor: active
+                          ? "var(--accent)"
+                          : "var(--surface-pill)",
                         color: active ? "var(--ink-inverse)" : "var(--ink)",
-                        borderColor: active ? "var(--ink)" : "var(--line-strong)",
+                        border: "1px solid var(--line-glass)",
+                        boxShadow: "var(--shadow-pill)",
                       }}
                     >
                       {c.label}
@@ -267,8 +272,8 @@ export function LandingPage() {
                   <button
                     type="button"
                     onClick={() => setSearchParams(new URLSearchParams())}
-                    className="h-7 rounded-[var(--radius-sm)] px-2 text-xs font-medium"
-                    style={{ color: "var(--ink-muted)" }}
+                    className="h-8 rounded-full px-2.5 text-xs font-medium"
+                    style={{ color: "var(--ink-on-sky-muted)" }}
                   >
                     Clear
                   </button>
@@ -276,49 +281,43 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Signature moment: Live deterministic score ledger matching backend scoring.ts */}
-            <div className="sheet overflow-hidden">
+            {/* Frosted Live Score Card echoing reference's diagonal-hatched engagement module */}
+            <div className="glass-card overflow-hidden">
               <div
-                className="flex items-center justify-between gap-4 px-5 py-4"
+                className="flex items-center justify-between gap-4 px-6 py-5"
                 style={{ borderBottom: "1px solid var(--line)" }}
               >
                 <div>
                   <h2 className="text-sm font-semibold">Live score preview</h2>
-                  <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                    Updates as you fill the form using exact backend rules
+                  <p className="mt-0.5 text-xs" style={{ color: "var(--ink-muted)" }}>
+                    Calculated from exact backend rules as you type
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <Badge tone={statusTone(livePreview.projectedStatus)}>
                     {formatStatus(livePreview.projectedStatus)}
                   </Badge>
-                  <span
-                    className="tabular-nums text-2xl font-semibold"
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      color: "var(--ink)",
-                    }}
-                  >
+                  <span className="display-figure text-4xl">
                     {livePreview.total}
                   </span>
                 </div>
               </div>
 
-              <div className="px-5 py-3">
+              <div className="px-6 py-4">
                 <div
-                  className="mb-3 h-1.5 w-full overflow-hidden rounded-full"
-                  style={{ backgroundColor: "var(--surface-subtle)" }}
+                  className="mb-3 h-2.5 w-full overflow-hidden rounded-full"
+                  style={{ backgroundColor: "var(--chart-grid)" }}
                 >
                   <div
-                    className="bar-fill rounded-full"
+                    className="bar-fill hatch-bar rounded-full"
                     style={{
                       transform: `scaleX(${livePreview.total / 100})`,
                       backgroundColor:
                         livePreview.total >= 70
-                          ? "var(--accent)"
+                          ? "var(--accent-soft)"
                           : livePreview.total >= 40
-                          ? "var(--gate)"
-                          : "var(--ink-muted)",
+                          ? "var(--gate-wash)"
+                          : "var(--surface-subtle)",
                     }}
                   />
                 </div>
@@ -339,10 +338,12 @@ export function LandingPage() {
                         {rule.label}
                       </span>
                       <span
-                        className="tabular-nums font-medium"
-                        style={{
-                          color: rule.met ? "var(--accent-ink)" : "var(--ink-muted)",
-                        }}
+                        className={
+                          rule.met
+                            ? "count-pill"
+                            : "tabular-nums px-1.5 text-xs"
+                        }
+                        style={rule.met ? undefined : { color: "var(--ink-muted)" }}
                       >
                         {rule.met ? `+${rule.pts}` : "+0"}
                       </span>
@@ -352,14 +353,14 @@ export function LandingPage() {
               </div>
 
               <div
-                className="flex items-center justify-between px-5 py-3 text-xs"
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-3 text-xs"
                 style={{
                   backgroundColor: "var(--surface-subtle)",
                   borderTop: "1px solid var(--line)",
                   color: "var(--ink-secondary)",
                 }}
               >
-                <span>Automation creates a task and mock draft</span>
+                <span>Automation saves task and mock draft</span>
                 <span className="font-medium" style={{ color: "var(--gate)" }}>
                   Human gate before send
                 </span>
@@ -367,30 +368,30 @@ export function LandingPage() {
             </div>
           </section>
 
-          {/* Right column: flat hairline-divided lead capture sheet (no nested card-in-card) */}
-          <section className="sheet overflow-hidden">
+          {/* Right column: frosted inquiry sheet */}
+          <section className="glass-card overflow-hidden">
             <div
               className="flex flex-wrap items-center justify-between gap-2 px-6 py-4"
-              style={{
-                backgroundColor: "var(--surface-subtle)",
-                borderBottom: "1px solid var(--line)",
-              }}
+              style={{ borderBottom: "1px solid var(--line)" }}
             >
               <div>
                 <h2 className="text-base font-semibold">Demo inquiry form</h2>
-                <p className="text-xs" style={{ color: "var(--ink-secondary)" }}>
-                  Sample data only. Mock AI draft, simulated email.
+                <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                  Sample data only, mock AI draft, simulated email
                 </p>
               </div>
-              <Badge tone={hasUtm ? "teal" : "slate"}>
-                {hasUtm ? `UTM: ${utm.utmSource || "detected"}` : "Direct visit"}
+              <Badge tone={hasUtm ? "dark" : "slate"}>
+                {hasUtm ? `UTM: ${utm.utmSource || "active"}` : "Direct visit"}
               </Badge>
             </div>
 
             {hasUtm && (
               <dl
                 className="grid grid-cols-2 gap-x-4 gap-y-2 px-6 py-3 text-xs sm:grid-cols-4"
-                style={{ borderBottom: "1px solid var(--line)" }}
+                style={{
+                  backgroundColor: "var(--surface-subtle)",
+                  borderBottom: "1px solid var(--line)",
+                }}
               >
                 {[
                   ["source", utm.utmSource],
@@ -416,9 +417,9 @@ export function LandingPage() {
                 <div
                   className="mb-5 rounded-[var(--radius-md)] border p-4 text-sm"
                   style={{
-                    backgroundColor: "var(--accent-wash)",
-                    borderColor: "var(--accent-line)",
-                    color: "var(--accent-ink)",
+                    backgroundColor: "var(--ok-wash)",
+                    borderColor: "var(--ok-line)",
+                    color: "var(--ok)",
                   }}
                 >
                   <div className="flex items-start gap-2.5">
@@ -430,7 +431,7 @@ export function LandingPage() {
                         <Badge tone={statusTone(result.lead.status)}>
                           {formatStatus(result.lead.status)}
                         </Badge>
-                        <Badge tone="slate">Score {result.lead.score}/100</Badge>
+                        <Badge tone="dark">Score {result.lead.score}/100</Badge>
                         <Badge tone="amber">Pending approval</Badge>
                       </div>
                       <div className="mono-data text-xs">Run {result.workflowRun.id}</div>
@@ -632,40 +633,40 @@ export function LandingPage() {
           </section>
         </div>
 
-        {/* Hairline-divided architecture summary (no icon-card grid) */}
+        {/* Clean 3-column summary row */}
         <section
           id="how-it-works"
-          className="mt-12 grid gap-8 pt-8 md:grid-cols-3"
+          className="mt-10 grid gap-6 pt-8 md:grid-cols-3"
           style={{ borderTop: "1px solid var(--line)" }}
         >
           <div>
             <h3 className="text-sm font-semibold">Rule-based scoring</h3>
             <p
-              className="mt-1.5 text-sm leading-relaxed"
+              className="mt-1.5 text-xs leading-relaxed"
               style={{ color: "var(--ink-secondary)" }}
             >
-              Five deterministic rules write readable score reasons into PostgreSQL for
-              every inquiry, avoiding black-box claims.
+              Five deterministic rules save readable score reasons in PostgreSQL for
+              every inquiry, without opaque claims.
             </p>
           </div>
           <div>
             <h3 className="text-sm font-semibold">Human approval gate</h3>
             <p
-              className="mt-1.5 text-sm leading-relaxed"
+              className="mt-1.5 text-xs leading-relaxed"
               style={{ color: "var(--ink-secondary)" }}
             >
               Automation creates tasks and mock drafts only. Delivery stays simulated
-              until a signed-in admin approves it in the audit trail.
+              until an admin approves it in the audit log.
             </p>
           </div>
           <div>
-            <h3 className="text-sm font-semibold">Standalone workflow engine</h3>
+            <h3 className="text-sm font-semibold">Standalone service layer</h3>
             <p
-              className="mt-1.5 text-sm leading-relaxed"
+              className="mt-1.5 text-xs leading-relaxed"
               style={{ color: "var(--ink-secondary)" }}
             >
-              Core orchestration lives in the Express service layer with zero external
-              accounts required, plus an optional n8n webhook payload example.
+              Core orchestration runs directly in Express with zero paid API keys,
+              plus an optional n8n webhook payload example.
             </p>
           </div>
         </section>

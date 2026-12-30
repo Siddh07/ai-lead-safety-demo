@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
-  RefreshCw,
   AlertCircle,
   UserCheck,
 } from "lucide-react";
@@ -59,38 +58,33 @@ export function WorkflowsPage() {
   return (
     <AdminLayout
       title="Workflows"
-      subtitle="Recorded lead workflow runs executed by the backend service layer. Step 8 pauses for human approval."
-      actions={
-        <button
-          type="button"
-          onClick={loadRuns}
-          className="btn-secondary h-8 px-3 text-xs"
-        >
-          <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
-          Refresh runs
-        </button>
-      }
+      subtitle="Recorded execution steps from the backend service layer."
+      onRefresh={loadRuns}
     >
       <div className="space-y-6">
-        {/* Sequence rail without glued arrow characters */}
-        <section className="sheet overflow-hidden">
+        <section className="glass-card overflow-hidden">
           <div
-            className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-4"
+            className="flex flex-wrap items-baseline justify-between gap-2 px-6 py-4"
             style={{ borderBottom: "1px solid var(--line)" }}
           >
-            <h2 className="text-base">Lead capture sequence</h2>
+            <h2 className="text-base font-medium">Lead capture sequence</h2>
             <p className="text-xs" style={{ color: "var(--ink-secondary)" }}>
-              Never sends email automatically
+              Pauses at step 8 for human approval
             </p>
           </div>
 
-          <ol className="grid gap-px sm:grid-cols-2 lg:grid-cols-5" style={{ backgroundColor: "var(--line)" }}>
+          <ol
+            className="grid gap-px sm:grid-cols-2 lg:grid-cols-5"
+            style={{ backgroundColor: "var(--line)" }}
+          >
             {LEAD_FLOW_STEPS.map((step, idx) => (
               <li
                 key={step.key}
-                className="flex items-start gap-2.5 px-4 py-3.5 text-xs"
+                className="flex items-start gap-2.5 px-4 py-4 text-xs"
                 style={{
-                  backgroundColor: step.gate ? "var(--gate-wash)" : "var(--surface)",
+                  backgroundColor: step.gate
+                    ? "var(--gate-wash)"
+                    : "var(--surface-solid)",
                   color: step.gate ? "var(--gate)" : "var(--ink)",
                 }}
               >
@@ -125,15 +119,18 @@ export function WorkflowsPage() {
           </div>
         )}
 
-        <section className="sheet overflow-hidden">
+        <section className="sheet-solid overflow-hidden">
           <div
-            className="px-5 py-4"
+            className="flex items-center justify-between px-6 py-4"
             style={{ borderBottom: "1px solid var(--line)" }}
           >
-            <h2 className="text-base">Recent workflow runs</h2>
-            <p className="mt-0.5 text-xs" style={{ color: "var(--ink-secondary)" }}>
-              Select any run to inspect recorded step details and timestamps
-            </p>
+            <div>
+              <h2 className="text-base font-medium">Recent workflow runs</h2>
+              <p className="mt-0.5 text-xs" style={{ color: "var(--ink-muted)" }}>
+                Select a run to inspect recorded step details and timestamps
+              </p>
+            </div>
+            <span className="count-pill">{runs.length}</span>
           </div>
 
           <div className="overflow-x-auto">
@@ -249,7 +246,10 @@ export function WorkflowsPage() {
                             }}
                           >
                             <td colSpan={6} className="px-6 py-4">
-                              <ol className="divide-y" style={{ borderColor: "var(--line)" }}>
+                              <ol
+                                className="divide-y"
+                                style={{ borderColor: "var(--line)" }}
+                              >
                                 {run.steps.map((step, i) => (
                                   <li
                                     key={`${step.key}-${i}`}

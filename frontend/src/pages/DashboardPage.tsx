@@ -1,15 +1,22 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
+  Plus,
   Search,
-  RefreshCw,
   X,
   CheckCircle2,
   XCircle,
   MessageSquarePlus,
   Clock,
   AlertCircle,
+  Calendar,
 } from "lucide-react";
 import { AdminLayout } from "../components/AdminLayout";
+import {
+  HatchedLeadChart,
+  ScoreArcGauge,
+  VerticalBarChart,
+} from "../components/AnalyticsCharts";
 import {
   Badge,
   formatDate,
@@ -33,59 +40,6 @@ const LEAD_STATUSES: LeadStatus[] = [
   "converted",
   "rejected",
 ];
-
-function AttributionBars({
-  title,
-  items,
-  fillColor,
-}: {
-  title: string;
-  items: Array<{ label: string; count: number }>;
-  fillColor: string;
-}) {
-  const max = Math.max(...items.map((i) => i.count), 1);
-  return (
-    <div className="p-5">
-      <h2 className="text-sm font-semibold">{title}</h2>
-      {items.length === 0 ? (
-        <p className="mt-3 text-xs" style={{ color: "var(--ink-muted)" }}>
-          No records yet
-        </p>
-      ) : (
-        <div className="mt-4 space-y-3">
-          {items.map((item, idx) => (
-            <div key={item.label} className="space-y-1">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="truncate" style={{ color: "var(--ink)" }}>
-                  {item.label}
-                </span>
-                <span
-                  className="tabular-nums font-medium"
-                  style={{ color: "var(--ink-secondary)" }}
-                >
-                  {item.count}
-                </span>
-              </div>
-              <div
-                className="h-2 w-full overflow-hidden rounded-full"
-                style={{ backgroundColor: "var(--surface-subtle)" }}
-              >
-                <div
-                  className="bar-fill rounded-full"
-                  style={{
-                    transform: `scaleX(${item.count / max})`,
-                    backgroundColor: idx === 0 ? fillColor : "var(--ink-muted)",
-                    opacity: idx === 0 ? 1 : 0.45,
-                  }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 export function DashboardPage() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
@@ -230,30 +184,87 @@ export function DashboardPage() {
     }
   };
 
-  const kpis = summary
-    ? [
-        { label: "Total leads", value: summary.totals.totalLeads },
-        { label: "New", value: summary.totals.newLeads },
-        { label: "Qualified", value: summary.totals.qualifiedLeads },
-        { label: "Follow-ups due", value: summary.totals.followUpDue },
-        { label: "Pending emails", value: summary.totals.pendingEmails },
-        { label: "Approved emails", value: summary.totals.approvedEmails },
-      ]
-    : [];
+  // Real derived analytics strictly from live API records (zero fabricated stats)
+  const metrics = useMemo(() => {
+    const avgScore =
+      leads.length === 0
+        ? 0
+        : leads.reduce((sum, l) => sum + l.score, 0) / leads.length;
+
+    const totalAll = summary?.totals.totalLeads ?? leads.length;
+    const qualifiedPct =
+      totalAll === 0
+        ? 0
+        : Math.round(((summary?.totals.qualifiedLeads ?? 0) / totalAll) * 100);
+
+    const topSource = summary?.leadsBySource[0];
+    const topSourcePct =
+      topSource && totalAll > 0
+        ? `${Math.round((topSource.count / totalAll) * 100)}%`
+        : "0%";
+
+    const topCampaign = summary?.leadsByCampaign[0];
+
+    return {
+      avgScore,
+      qualifiedPct,
+      topSourceLabel: topSource ? topSourcePct : "—",
+      topSourceSub: topSource ? `from ${topSource.label}` : "No leads yet",
+      topCampaignNote: topCampaign
+        ? `Top campaign: ${topCampaign.label} (${topCampaign.count})`
+        : undefined,
+    };
+  }, [leads, summary]);
+
+  const hasFilters = Boolean(search || statusFilter || sourceFilter || scoreRange);
 
   return (
     <AdminLayout
-      title="Dashboard"
-      subtitle="Sample and submitted leads grouped by campaign source, score, and approval state."
+      title="Leads insights"
+      subtitle="Live local database records including seeded demo data."
+      counts={
+        summary
+          ? {
+              totalLeads: summary.totals.totalLeads,
+              qualified: summary.totals.qualifiedLeads,
+              pendingEmails: summary.totals.pendingEmails,
+            }
+          : undefined
+      }
+      onQuickSearch={(q) => setSearch(q)}
+      onRefresh={fetchData}
       actions={
-        <button
-          type="button"
-          onClick={fetchData}
-          className="btn-secondary h-8 px-3 text-xs"
-        >
-          <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5"
+              strokeWidth={1.6}
+              style={{ color: "var(--ink-muted)" }}
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, email, company"
+              aria-label="Search leads"
+              className="field-pill w-56 py-2 pl-8 pr-3 text-xs"
+            />
+          </div>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setStatusFilter("");
+                setSourceFilter("");
+                setScoreRange("");
+              }}
+              className="btn-pill h-8 px-3 text-xs"
+            >
+              Reset filters
+            </button>
+          )}
+        </div>
       }
     >
       {error && (
@@ -270,135 +281,225 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Single flat hairline-divided KPI ledger strip (no 6 repeated floating cards) */}
-      {summary && (
-        <div className="sheet mb-6 overflow-hidden">
-          <div
-            className="grid grid-cols-2 gap-px sm:grid-cols-3 xl:grid-cols-6"
-            style={{
-              backgroundColor: "var(--line)",
-              borderBottom: "1px solid var(--line)",
-            }}
-          >
-            {kpis.map((kpi) => (
-              <div
-                key={kpi.label}
-                className="px-5 py-4"
-                style={{ backgroundColor: "var(--surface)" }}
-              >
-                <div className="text-xs" style={{ color: "var(--ink-secondary)" }}>
-                  {kpi.label}
+      {/* Row 1: Reference-inspired frosted quick insight cards + dashed add-lead slot */}
+      <div className="mb-5 grid gap-4 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)]">
+        <Link
+          to="/"
+          className="icon-circle hidden h-10 w-10 self-center md:inline-flex"
+          title="Submit new demo lead"
+          aria-label="Submit new demo lead"
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.75} />
+        </Link>
+
+        <div className="glass-tile flex items-center justify-between gap-3 px-5 py-4">
+          <div>
+            <div className="text-sm font-semibold" style={{ color: "var(--ink)" }}>
+              Qualified share
+            </div>
+            <div className="mt-0.5 text-xs" style={{ color: "var(--ink-muted)" }}>
+              {summary?.totals.qualifiedLeads ?? 0} of {summary?.totals.totalLeads ?? 0} leads
+            </div>
+          </div>
+          <span className="display-figure text-2xl">{metrics.qualifiedPct}%</span>
+        </div>
+
+        <div className="glass-tile flex items-center justify-between gap-3 px-5 py-4">
+          <div>
+            <div className="text-sm font-semibold" style={{ color: "var(--ink)" }}>
+              Approval queue
+            </div>
+            <div className="mt-0.5 text-xs" style={{ color: "var(--ink-muted)" }}>
+              {summary?.totals.approvedEmails ?? 0} simulated sent
+            </div>
+          </div>
+          <span className="display-figure text-2xl">
+            {summary?.totals.pendingEmails ?? 0}
+          </span>
+        </div>
+
+        <Link
+          to="/?utm_source=linkedin&utm_medium=organic&utm_campaign=ai_workflow_demo"
+          className="dashed-slot flex items-center justify-center px-5 py-4 text-center text-xs font-medium"
+          style={{ color: "var(--ink-secondary)" }}
+        >
+          Open campaign link with LinkedIn UTM
+        </Link>
+      </div>
+
+      {/* Row 2: Signature wide frosted Engagement card (KPI numeral + 2x2 stats + Hatched SVG chart) */}
+      <section className="glass-card mb-5 p-6">
+        <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 className="text-base font-medium">Lead engagement</h2>
+            <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
+              Scores across recent CRM entries (sample demo data)
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              className="field-pill cursor-pointer"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filter by status"
+            >
+              <option value="">Status: All</option>
+              {LEAD_STATUSES.map((st) => (
+                <option key={st} value={st}>
+                  {formatStatus(st)}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="field-pill cursor-pointer"
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+              aria-label="Filter by source"
+            >
+              <option value="">Source: All</option>
+              <option value="linkedin">LinkedIn</option>
+              <option value="google">Google</option>
+              <option value="facebook">Facebook</option>
+            </select>
+
+            <select
+              className="field-pill cursor-pointer"
+              value={scoreRange}
+              onChange={(e) => setScoreRange(e.target.value)}
+              aria-label="Filter by score range"
+            >
+              <option value="">Score: Any</option>
+              <option value="70-100">70–100 (Qualified)</option>
+              <option value="40-69">40–69 (Follow up)</option>
+              <option value="0-39">0–39 (New)</option>
+            </select>
+
+            <span className="icon-circle" title="Real-time local DB" aria-hidden="true">
+              <Calendar className="h-3.5 w-3.5" strokeWidth={1.6} />
+            </span>
+          </div>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)] lg:items-center">
+          <div className="space-y-5">
+            <div>
+              <div className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                Total leads
+              </div>
+              <div className="display-figure mt-1 text-5xl">
+                {summary?.totals.totalLeads ?? 0}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+              <div>
+                <div className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                  New
                 </div>
                 <div
-                  className="tabular-nums mt-1 text-2xl font-semibold"
-                  style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}
+                  className="tabular-nums mt-0.5 text-lg font-medium"
+                  style={{ color: "var(--ink)" }}
                 >
-                  {kpi.value}
+                  {summary?.totals.newLeads ?? 0}
                 </div>
               </div>
-            ))}
+              <div>
+                <div className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                  Qualified
+                </div>
+                <div
+                  className="tabular-nums mt-0.5 text-lg font-medium"
+                  style={{ color: "var(--ink)" }}
+                >
+                  {summary?.totals.qualifiedLeads ?? 0}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                  Follow-ups due
+                </div>
+                <div
+                  className="tabular-nums mt-0.5 text-lg font-medium"
+                  style={{ color: "var(--ink)" }}
+                >
+                  {summary?.totals.followUpDue ?? 0}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                  Approved
+                </div>
+                <div
+                  className="tabular-nums mt-0.5 text-lg font-medium"
+                  style={{ color: "var(--ink)" }}
+                >
+                  {summary?.totals.approvedEmails ?? 0}
+                </div>
+              </div>
+            </div>
           </div>
-          <div
-            className="flex flex-wrap items-center gap-2 px-5 py-2.5 text-xs"
-            style={{
-              backgroundColor: "var(--surface-subtle)",
-              color: "var(--ink-secondary)",
-            }}
-          >
-            <Badge tone="amber">Demo data</Badge>
-            <span>{summary.isDemoDataNotice}</span>
-          </div>
-        </div>
-      )}
 
-      {/* Asymmetric attribution sheet: wider source chart + narrower campaign list */}
-      {summary && (
-        <div
-          className="sheet mb-6 grid gap-px overflow-hidden md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]"
-          style={{ backgroundColor: "var(--line)" }}
-        >
-          <div style={{ backgroundColor: "var(--surface)" }}>
-            <AttributionBars
-              title="Leads by source"
-              items={summary.leadsBySource}
-              fillColor="var(--accent)"
-            />
-          </div>
-          <div style={{ backgroundColor: "var(--surface)" }}>
-            <AttributionBars
-              title="Leads by campaign"
-              items={summary.leadsByCampaign}
-              fillColor="var(--gate)"
-            />
-          </div>
+          <HatchedLeadChart
+            leads={leads}
+            calloutLabel={metrics.topSourceLabel}
+            calloutSub={metrics.topSourceSub}
+          />
         </div>
-      )}
+      </section>
 
-      {/* Leads ledger with integrated filter bar */}
-      <section className="sheet overflow-hidden">
+      {/* Row 3: Two-column charts echoing Session Duration arc + Page Views vertical bars */}
+      <div className="mb-6 grid gap-5 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+        <section className="sheet-solid p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-medium">Average score</h2>
+              <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                Across currently shown leads
+              </p>
+            </div>
+            <Badge tone="slate">Rule-based</Badge>
+          </div>
+          <ScoreArcGauge averageScore={metrics.avgScore} leadCount={leads.length} />
+        </section>
+
+        <section className="sheet-solid p-6">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-medium">Leads by source</h2>
+              <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                UTM attribution counts
+              </p>
+            </div>
+            <Badge tone="slate">Campaign data</Badge>
+          </div>
+          <VerticalBarChart
+            items={summary?.leadsBySource ?? []}
+            highlightNote={metrics.topCampaignNote}
+          />
+        </section>
+      </div>
+
+      {/* Row 4: Full Leads Ledger Table */}
+      <section className="sheet-solid overflow-hidden">
         <div
-          className="grid gap-3 p-4 md:grid-cols-[1.6fr_1fr_1fr_1fr]"
+          className="flex flex-wrap items-center justify-between gap-2 px-6 py-4"
           style={{ borderBottom: "1px solid var(--line)" }}
         >
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4"
-              strokeWidth={1.5}
-              style={{ color: "var(--ink-muted)" }}
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search"
-              aria-label="Search leads by name, email, or company"
-              className="field pl-9"
-            />
+          <div>
+            <h2 className="text-base font-medium">Leads directory</h2>
+            <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
+              Click any lead to inspect score reasons, draft email, and audit history
+            </p>
           </div>
-
-          <select
-            className="field"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filter by status"
-          >
-            <option value="">All statuses</option>
-            {LEAD_STATUSES.map((st) => (
-              <option key={st} value={st}>
-                {formatStatus(st)}
-              </option>
-            ))}
-          </select>
-
-          <select
-            className="field"
-            value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value)}
-            aria-label="Filter by source"
-          >
-            <option value="">All sources</option>
-            <option value="linkedin">LinkedIn</option>
-            <option value="google">Google</option>
-            <option value="facebook">Facebook</option>
-          </select>
-
-          <select
-            className="field"
-            value={scoreRange}
-            onChange={(e) => setScoreRange(e.target.value)}
-            aria-label="Filter by score range"
-          >
-            <option value="">All scores</option>
-            <option value="70-100">70–100 (Qualified)</option>
-            <option value="40-69">40–69 (Follow up)</option>
-            <option value="0-39">0–39 (New)</option>
-          </select>
+          <span className="count-pill">{leads.length}</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] border-collapse text-left text-sm">
             <thead
-              className="text-xs font-medium"
+              className="text-xs"
               style={{
                 backgroundColor: "var(--surface-subtle)",
                 color: "var(--ink-secondary)",
@@ -406,14 +507,14 @@ export function DashboardPage() {
               }}
             >
               <tr>
-                <th className="px-4 py-3 font-medium">Name</th>
+                <th className="px-5 py-3 font-medium">Name</th>
                 <th className="px-4 py-3 font-medium">Company</th>
                 <th className="px-4 py-3 font-medium">Interest</th>
                 <th className="px-4 py-3 font-medium">Source</th>
                 <th className="px-4 py-3 font-medium">Campaign</th>
                 <th className="px-4 py-3 text-right font-medium">Score</th>
                 <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Created</th>
+                <th className="px-5 py-3 font-medium">Created</th>
               </tr>
             </thead>
             <tbody>
@@ -421,7 +522,7 @@ export function DashboardPage() {
                 <tr>
                   <td
                     colSpan={8}
-                    className="px-4 py-10 text-center text-sm"
+                    className="px-5 py-10 text-center text-sm"
                     style={{ color: "var(--ink-muted)" }}
                   >
                     Loading leads…
@@ -431,10 +532,10 @@ export function DashboardPage() {
                 <tr>
                   <td
                     colSpan={8}
-                    className="px-4 py-10 text-center text-sm"
+                    className="px-5 py-10 text-center text-sm"
                     style={{ color: "var(--ink-muted)" }}
                   >
-                    No leads match these filters. Clear filters or submit the landing form.
+                    No leads match these filters. Reset filters or submit the lead form.
                   </td>
                 </tr>
               ) : (
@@ -454,10 +555,10 @@ export function DashboardPage() {
                       className="cursor-pointer transition-colors hover:bg-[var(--surface-subtle)]"
                       style={{
                         borderBottom: "1px solid var(--line)",
-                        backgroundColor: selected ? "var(--accent-wash)" : "transparent",
+                        backgroundColor: selected ? "var(--accent-soft)" : "transparent",
                       }}
                     >
-                      <td className="px-4 py-3">
+                      <td className="px-5 py-3">
                         <div className="font-medium" style={{ color: "var(--ink)" }}>
                           {lead.name}
                         </div>
@@ -498,7 +599,7 @@ export function DashboardPage() {
                         </Badge>
                       </td>
                       <td
-                        className="tabular-nums px-4 py-3 text-xs"
+                        className="tabular-nums px-5 py-3 text-xs"
                         style={{ color: "var(--ink-muted)" }}
                       >
                         {formatDate(lead.createdAt)}
@@ -512,7 +613,7 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {/* Slide-over Approval Desk Drawer */}
+      {/* Slide-over Approval Drawer */}
       {selectedLeadId && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <button
@@ -525,7 +626,7 @@ export function DashboardPage() {
           <aside
             className="drawer-enter relative h-full w-full max-w-2xl overflow-y-auto"
             style={{
-              backgroundColor: "var(--surface)",
+              backgroundColor: "var(--surface-solid)",
               borderLeft: "1px solid var(--line)",
               boxShadow: "var(--shadow-drawer)",
             }}
@@ -533,12 +634,12 @@ export function DashboardPage() {
             <div
               className="sticky top-0 z-10 flex items-center justify-between px-6 py-4"
               style={{
-                backgroundColor: "var(--surface)",
+                backgroundColor: "var(--surface-solid)",
                 borderBottom: "1px solid var(--line)",
               }}
             >
               <div className="min-w-0">
-                <h2 className="truncate text-lg">
+                <h2 className="truncate text-lg font-medium">
                   {leadDetail?.name ?? "Lead detail"}
                 </h2>
                 {leadDetail && (
@@ -551,11 +652,10 @@ export function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setSelectedLeadId(null)}
-                className="rounded-[var(--radius-sm)] p-1.5 hover:bg-[var(--surface-subtle)]"
-                style={{ color: "var(--ink-secondary)" }}
+                className="icon-circle"
                 aria-label="Close"
               >
-                <X className="h-4 w-4" strokeWidth={1.5} />
+                <X className="h-4 w-4" strokeWidth={1.6} />
               </button>
             </div>
 
@@ -572,9 +672,9 @@ export function DashboardPage() {
                     <div
                       className="rounded-[var(--radius-sm)] border px-3 py-2 text-xs"
                       style={{
-                        backgroundColor: "var(--accent-wash)",
-                        borderColor: "var(--accent-line)",
-                        color: "var(--accent-ink)",
+                        backgroundColor: "var(--ok-wash)",
+                        borderColor: "var(--ok-line)",
+                        color: "var(--ok)",
                       }}
                     >
                       {actionMessage}
@@ -597,7 +697,6 @@ export function DashboardPage() {
 
               {leadDetail && (
                 <>
-                  {/* Status bar */}
                   <div
                     className="flex flex-wrap items-center justify-between gap-3 px-6 py-4"
                     style={{
@@ -618,7 +717,7 @@ export function DashboardPage() {
                         onChange={(e) =>
                           handleStatusChange(e.target.value as LeadStatus)
                         }
-                        className="field w-auto py-1 text-xs font-medium"
+                        className="field-pill cursor-pointer py-1.5 text-xs font-medium"
                       >
                         {LEAD_STATUSES.map((s) => (
                           <option key={s} value={s}>
@@ -628,10 +727,7 @@ export function DashboardPage() {
                       </select>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span
-                        className="tabular-nums text-lg font-semibold"
-                        style={{ fontFamily: "var(--font-display)", color: "var(--ink)" }}
-                      >
+                      <span className="display-figure text-2xl">
                         {leadDetail.score}/100
                       </span>
                       {leadDetail.status !== "contacted" && (
@@ -639,7 +735,7 @@ export function DashboardPage() {
                           type="button"
                           disabled={busyAction}
                           onClick={() => handleStatusChange("contacted")}
-                          className="btn-secondary h-8 px-2.5 text-xs"
+                          className="btn-secondary h-8 px-3 text-xs"
                         >
                           Mark contacted
                         </button>
@@ -647,7 +743,6 @@ export function DashboardPage() {
                     </div>
                   </div>
 
-                  {/* Message */}
                   <div className="px-6 py-5" style={{ borderColor: "var(--line)" }}>
                     <h3 className="text-xs font-semibold">Submitted message</h3>
                     <p
@@ -658,7 +753,6 @@ export function DashboardPage() {
                     </p>
                   </div>
 
-                  {/* Score reasons + UTM attribution side-by-side without nested borders */}
                   <div
                     className="grid gap-6 px-6 py-5 sm:grid-cols-2"
                     style={{ borderColor: "var(--line)" }}
@@ -702,7 +796,6 @@ export function DashboardPage() {
                     </div>
                   </div>
 
-                  {/* Follow-up tasks */}
                   <div className="px-6 py-5" style={{ borderColor: "var(--line)" }}>
                     <h3 className="text-xs font-semibold">Follow-up tasks</h3>
                     <div className="mt-2 space-y-2">
@@ -738,7 +831,6 @@ export function DashboardPage() {
                     </div>
                   </div>
 
-                  {/* Human Approval Gate: Email draft */}
                   {leadDetail.emailDrafts[0] &&
                     (() => {
                       const draft = leadDetail.emailDrafts[0];
@@ -768,10 +860,10 @@ export function DashboardPage() {
                             Subject: {draft.subject}
                           </div>
                           <pre
-                            className="mt-2 whitespace-pre-wrap rounded-[var(--radius-md)] p-3 text-xs leading-relaxed"
+                            className="mt-2 whitespace-pre-wrap rounded-[var(--radius-sm)] p-3 text-xs leading-relaxed"
                             style={{
                               fontFamily: "var(--font-sans)",
-                              backgroundColor: "var(--surface)",
+                              backgroundColor: "var(--surface-solid)",
                               border: "1px solid var(--line)",
                               color: "var(--ink-secondary)",
                             }}
@@ -785,7 +877,7 @@ export function DashboardPage() {
                                 type="button"
                                 disabled={busyAction}
                                 onClick={() => handleDraftDecision("approve")}
-                                className="btn-primary h-9 whitespace-nowrap px-3.5 text-xs"
+                                className="btn-primary h-9 whitespace-nowrap px-4 text-xs"
                               >
                                 <CheckCircle2
                                   className="h-3.5 w-3.5"
@@ -797,7 +889,7 @@ export function DashboardPage() {
                                 type="button"
                                 disabled={busyAction}
                                 onClick={() => handleDraftDecision("reject")}
-                                className="btn-danger h-9 px-3.5 text-xs"
+                                className="btn-danger h-9 px-4 text-xs"
                               >
                                 <XCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
                                 Reject draft
@@ -817,7 +909,6 @@ export function DashboardPage() {
                       );
                     })()}
 
-                  {/* Internal notes */}
                   <div className="px-6 py-5" style={{ borderColor: "var(--line)" }}>
                     <h3 className="text-xs font-semibold">Internal notes</h3>
                     <form onSubmit={handleAddNote} className="mt-2 flex gap-2">
@@ -831,7 +922,7 @@ export function DashboardPage() {
                       <button
                         type="submit"
                         disabled={busyAction || !noteBody.trim()}
-                        className="btn-secondary h-9 shrink-0 px-3 text-xs"
+                        className="btn-secondary h-9 shrink-0 px-3.5 text-xs"
                       >
                         <MessageSquarePlus
                           className="h-3.5 w-3.5"
@@ -849,7 +940,8 @@ export function DashboardPage() {
                         leadDetail.notes.map((n) => (
                           <div
                             key={n.id}
-                            className="sheet-flat px-3 py-2.5 text-xs"
+                            className="rounded-[var(--radius-sm)] px-3 py-2.5 text-xs"
+                            style={{ backgroundColor: "var(--surface-subtle)" }}
                           >
                             <div style={{ color: "var(--ink)" }}>{n.body}</div>
                             <div
@@ -867,7 +959,6 @@ export function DashboardPage() {
                     </div>
                   </div>
 
-                  {/* Audit history */}
                   <div className="px-6 py-5" style={{ borderColor: "var(--line)" }}>
                     <h3 className="text-xs font-semibold">Audit history</h3>
                     <div className="mt-2 divide-y" style={{ borderColor: "var(--line)" }}>

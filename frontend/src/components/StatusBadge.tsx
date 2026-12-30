@@ -1,12 +1,12 @@
 import React from "react";
 
-type BadgeTone = "teal" | "amber" | "red" | "slate";
+type BadgeTone = "teal" | "amber" | "red" | "slate" | "dark";
 
 const TONE_STYLES: Record<BadgeTone, React.CSSProperties> = {
   teal: {
-    backgroundColor: "var(--accent-wash)",
-    color: "var(--accent-ink)",
-    borderColor: "var(--accent-line)",
+    backgroundColor: "var(--ok-wash)",
+    color: "var(--ok)",
+    borderColor: "var(--ok-line)",
   },
   amber: {
     backgroundColor: "var(--gate-wash)",
@@ -23,6 +23,11 @@ const TONE_STYLES: Record<BadgeTone, React.CSSProperties> = {
     color: "var(--ink-secondary)",
     borderColor: "var(--line)",
   },
+  dark: {
+    backgroundColor: "var(--accent)",
+    color: "var(--ink-inverse)",
+    borderColor: "var(--accent)",
+  },
 };
 
 export function Badge({
@@ -35,9 +40,28 @@ export function Badge({
   return (
     <span
       style={TONE_STYLES[tone]}
-      className="inline-flex items-center rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-medium whitespace-nowrap"
+      className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap"
     >
       {children}
+    </span>
+  );
+}
+
+export function BrandMark() {
+  return (
+    <span className="brand-dot" aria-hidden="true">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <rect x="2" y="2" width="3.5" height="8" rx="1" fill="currentColor" />
+        <rect
+          x="6.5"
+          y="4.5"
+          width="3.5"
+          height="5.5"
+          rx="1"
+          fill="currentColor"
+          fillOpacity="0.72"
+        />
+      </svg>
     </span>
   );
 }

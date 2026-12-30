@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { AlertCircle, ArrowLeft } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { ApiError } from "../lib/api";
+import { BrandMark } from "../components/StatusBadge";
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -36,28 +37,29 @@ export function LoginPage() {
   };
 
   return (
-    <div
-      className="flex min-h-screen flex-col items-center justify-center px-4 py-12"
-      style={{ backgroundColor: "var(--canvas)" }}
-    >
+    <div className="atmos-landing-bg flex min-h-screen flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
         <Link
           to="/"
-          className="mb-5 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] text-xs font-medium"
-          style={{ color: "var(--ink-secondary)" }}
+          className="mb-5 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium"
+          style={{
+            backgroundColor: "var(--surface-pill)",
+            color: "var(--ink)",
+            border: "1px solid var(--line-glass)",
+          }}
         >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
-          Back to landing page
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.6} />
+          Back to landing
         </Link>
 
-        <div className="sheet overflow-hidden">
+        <div className="glass-card overflow-hidden">
           <div
             className="flex items-center gap-3 px-6 py-5"
             style={{ borderBottom: "1px solid var(--line)" }}
           >
-            <span className="brand-mark">LW</span>
+            <BrandMark />
             <div>
-              <h1 className="text-lg">Admin sign in</h1>
+              <h1 className="text-lg font-medium">Admin sign in</h1>
               <p className="text-xs" style={{ color: "var(--ink-secondary)" }}>
                 Protected CRM and draft approval console
               </p>
@@ -136,8 +138,8 @@ export function LoginPage() {
             }}
           >
             Seeded locally from <code className="mono-data">ADMIN_EMAIL</code> and{" "}
-            <code className="mono-data">ADMIN_PASSWORD</code> in your{" "}
-            <code className="mono-data">.env</code> file (stored hashed with bcrypt).
+            <code className="mono-data">ADMIN_PASSWORD</code> in{" "}
+            <code className="mono-data">.env</code> (stored hashed with bcrypt).
           </div>
         </div>
       </div>

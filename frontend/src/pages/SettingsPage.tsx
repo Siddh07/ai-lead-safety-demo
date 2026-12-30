@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Copy, Check } from "lucide-react";
+import { Copy, Check } from "lucide-react";
 import { AdminLayout } from "../components/AdminLayout";
 import {
   Badge,
@@ -56,17 +56,8 @@ export function SettingsPage() {
   return (
     <AdminLayout
       title="System"
-      subtitle="Live health checks and active demo defaults. Secrets are never exposed."
-      actions={
-        <button
-          type="button"
-          onClick={loadHealth}
-          className="btn-secondary h-8 px-3 text-xs"
-        >
-          <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
-          Recheck health
-        </button>
-      }
+      subtitle="Live health checks and active demo configuration flags."
+      onRefresh={loadHealth}
     >
       {error && (
         <div
@@ -87,11 +78,8 @@ export function SettingsPage() {
         </p>
       ) : health ? (
         <div className="space-y-6">
-          <div
-            className="sheet grid gap-px overflow-hidden md:grid-cols-2"
-            style={{ backgroundColor: "var(--line)" }}
-          >
-            <div className="p-5" style={{ backgroundColor: "var(--surface)" }}>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="glass-card p-6">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold">Backend API</h2>
                 <Badge tone={statusTone(health.services.backend.status)}>
@@ -112,7 +100,7 @@ export function SettingsPage() {
               </div>
             </div>
 
-            <div className="p-5" style={{ backgroundColor: "var(--surface)" }}>
+            <div className="glass-card p-6">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold">PostgreSQL database</h2>
                 <Badge tone={statusTone(health.services.database.status)}>
@@ -130,12 +118,12 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <section className="sheet overflow-hidden">
+          <section className="sheet-solid overflow-hidden">
             <div
-              className="px-5 py-4"
+              className="px-6 py-4"
               style={{ borderBottom: "1px solid var(--line)" }}
             >
-              <h2 className="text-base">Runtime modes</h2>
+              <h2 className="text-base font-medium">Runtime modes</h2>
             </div>
             <dl className="divide-y" style={{ borderColor: "var(--line)" }}>
               {[
@@ -167,7 +155,7 @@ export function SettingsPage() {
               ].map((row) => (
                 <div
                   key={row.label}
-                  className="flex flex-col justify-between gap-2 px-5 py-3.5 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-2 px-6 py-3.5 sm:flex-row sm:items-center"
                   style={{ borderColor: "var(--line)" }}
                 >
                   <dt
@@ -186,7 +174,7 @@ export function SettingsPage() {
             </dl>
           </section>
 
-          <section className="sheet p-5">
+          <section className="sheet-solid p-6">
             <h2 className="text-sm font-semibold">Campaign test URL</h2>
             <p className="mt-1 text-xs" style={{ color: "var(--ink-secondary)" }}>
               Open the landing page with UTM parameters to verify attribution capture
@@ -194,7 +182,7 @@ export function SettingsPage() {
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <code
-                className="mono-data flex-1 truncate rounded-[var(--radius-sm)] px-3 py-2 text-xs"
+                className="mono-data flex-1 truncate rounded-full px-4 py-2 text-xs"
                 style={{
                   backgroundColor: "var(--surface-subtle)",
                   border: "1px solid var(--line)",
@@ -206,7 +194,7 @@ export function SettingsPage() {
               <button
                 type="button"
                 onClick={copyUrl}
-                className="btn-secondary h-9 px-3 text-xs"
+                className="btn-primary h-9 px-4 text-xs"
               >
                 {copied ? (
                   <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
