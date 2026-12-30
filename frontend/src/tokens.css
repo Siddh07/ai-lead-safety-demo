@@ -58,6 +58,45 @@
   --danger-wash: #fbecec;
   --danger-line: #eebebe;
 
+  /* Liquid glass optical tokens (Apple-inspired specular coastal slate glass) */
+  --liquid-fill: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(241, 246, 249, 0.46) 52%,
+    rgba(225, 236, 242, 0.56) 100%
+  );
+  --liquid-fill-strong: rgba(255, 255, 255, 0.72);
+  --liquid-fill-recessed: rgba(18, 35, 48, 0.045);
+  --liquid-fill-idle: rgba(255, 255, 255, 0.24);
+  --liquid-fill-field: rgba(255, 255, 255, 0.64);
+  --liquid-rim: rgba(255, 255, 255, 0.78);
+  --liquid-rim-soft: rgba(255, 255, 255, 0.54);
+  --liquid-rim-dark: rgba(255, 255, 255, 0.16);
+  --liquid-btn-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0) 48%
+  );
+  --liquid-atmos-glows:
+    radial-gradient(640px 420px at 18% 22%, rgba(255, 255, 255, 0.26) 0%, transparent 70%),
+    radial-gradient(520px 380px at 84% 14%, rgba(255, 255, 255, 0.22) 0%, transparent 70%),
+    radial-gradient(620px 360px at 56% 58%, rgba(150, 170, 183, 0.28) 0%, transparent 72%);
+  --shadow-liquid-meter: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --liquid-highlight: rgba(255, 255, 255, 0.94);
+  --liquid-sheen-dark: rgba(255, 255, 255, 0.22);
+  --shadow-liquid: inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 rgba(18, 35, 48, 0.06),
+    0 20px 46px rgba(18, 35, 48, 0.11),
+    0 2px 6px rgba(18, 35, 48, 0.05);
+  --shadow-liquid-well: inset 0 1px 3px rgba(18, 35, 48, 0.09),
+    0 1px 0 rgba(255, 255, 255, 0.7);
+  --shadow-liquid-chip: inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 3px 10px rgba(18, 35, 48, 0.06);
+  --shadow-liquid-btn: inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 8px 20px rgba(18, 35, 48, 0.22);
+  --radius-xl: 28px;
+  --radius-field: 14px;
+
   /* Atmospheric depth */
   --backdrop: rgba(18, 35, 48, 0.36);
   --shadow-card: 0 8px 28px rgba(18, 35, 48, 0.06), 0 1px 2px rgba(18, 35, 48, 0.04);

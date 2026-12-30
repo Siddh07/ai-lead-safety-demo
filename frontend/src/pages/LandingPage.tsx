@@ -281,84 +281,74 @@ export function LandingPage() {
               </div>
             </div>
 
-            {/* Frosted Live Score Card echoing reference's diagonal-hatched engagement module */}
-            <div className="glass-card overflow-hidden">
-              <div
-                className="flex items-center justify-between gap-4 px-6 py-5"
-                style={{ borderBottom: "1px solid var(--line)" }}
-              >
+            {/* Liquid Glass Live Score Preview */}
+            <div className="liquid-card overflow-hidden p-5">
+              <div className="flex items-center justify-between gap-4 pb-4">
                 <div>
                   <h2 className="text-sm font-semibold">Live score preview</h2>
-                  <p className="mt-0.5 text-xs" style={{ color: "var(--ink-muted)" }}>
-                    Calculated from exact backend rules as you type
+                  <p className="mt-0.5 text-xs" style={{ color: "var(--ink-secondary)" }}>
+                    Updates from exact backend rules as you type
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
+
+                <div className="liquid-chip flex items-center gap-3 px-4 py-2">
                   <Badge tone={statusTone(livePreview.projectedStatus)}>
                     {formatStatus(livePreview.projectedStatus)}
                   </Badge>
-                  <span className="display-figure text-4xl">
+                  <span className="display-figure text-3xl">
                     {livePreview.total}
                   </span>
                 </div>
               </div>
 
-              <div className="px-6 py-4">
+              {/* Recessed liquid glass progress channel */}
+              <div className="liquid-track mb-4 h-3 w-full overflow-hidden rounded-full">
                 <div
-                  className="mb-3 h-2.5 w-full overflow-hidden rounded-full"
-                  style={{ backgroundColor: "var(--chart-grid)" }}
-                >
-                  <div
-                    className="bar-fill hatch-bar rounded-full"
-                    style={{
-                      transform: `scaleX(${livePreview.total / 100})`,
-                      backgroundColor:
-                        livePreview.total >= 70
-                          ? "var(--accent-soft)"
-                          : livePreview.total >= 40
-                          ? "var(--gate-wash)"
-                          : "var(--surface-subtle)",
-                    }}
-                  />
-                </div>
-
-                <ul className="divide-y" style={{ borderColor: "var(--line)" }}>
-                  {livePreview.rules.map((rule) => (
-                    <li
-                      key={rule.label}
-                      className="flex h-9 items-center justify-between text-xs"
-                      style={{ borderColor: "var(--line)" }}
-                    >
-                      <span
-                        style={{
-                          color: rule.met ? "var(--ink)" : "var(--ink-muted)",
-                          fontWeight: rule.met ? 500 : 400,
-                        }}
-                      >
-                        {rule.label}
-                      </span>
-                      <span
-                        className={
-                          rule.met
-                            ? "count-pill"
-                            : "tabular-nums px-1.5 text-xs"
-                        }
-                        style={rule.met ? undefined : { color: "var(--ink-muted)" }}
-                      >
-                        {rule.met ? `+${rule.pts}` : "+0"}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                  className="liquid-meter-fill hatch-bar rounded-full"
+                  style={{
+                    transform: `scaleX(${livePreview.total / 100})`,
+                    backgroundColor:
+                      livePreview.total >= 70
+                        ? "var(--accent-soft)"
+                        : livePreview.total >= 40
+                        ? "var(--gate-wash)"
+                        : "var(--surface-solid)",
+                  }}
+                />
               </div>
 
+              {/* Floating translucent capsule rule rows */}
+              <ul className="space-y-2">
+                {livePreview.rules.map((rule) => (
+                  <li
+                    key={rule.label}
+                    className={`flex h-9 items-center justify-between px-4 text-xs ${
+                      rule.met ? "liquid-rule-active" : "liquid-rule-idle"
+                    }`}
+                  >
+                    <span
+                      style={{
+                        color: rule.met ? "var(--ink)" : "var(--ink-secondary)",
+                        fontWeight: rule.met ? 500 : 400,
+                      }}
+                    >
+                      {rule.label}
+                    </span>
+                    <span
+                      className={
+                        rule.met ? "count-pill" : "tabular-nums px-2 text-xs"
+                      }
+                      style={rule.met ? undefined : { color: "var(--ink-muted)" }}
+                    >
+                      {rule.met ? `+${rule.pts}` : "+0"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
               <div
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-3 text-xs"
-                style={{
-                  backgroundColor: "var(--surface-subtle)",
-                  borderTop: "1px solid var(--line)",
-                  color: "var(--ink-secondary)",
-                }}
+                className="liquid-well mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-xs"
+                style={{ color: "var(--ink-secondary)" }}
               >
                 <span>Automation saves task and mock draft</span>
                 <span className="font-medium" style={{ color: "var(--gate)" }}>
@@ -368,15 +358,12 @@ export function LandingPage() {
             </div>
           </section>
 
-          {/* Right column: frosted inquiry sheet */}
-          <section className="glass-card overflow-hidden">
-            <div
-              className="flex flex-wrap items-center justify-between gap-2 px-6 py-4"
-              style={{ borderBottom: "1px solid var(--line)" }}
-            >
+          {/* Right column: Liquid Glass Demo Inquiry Form */}
+          <section className="liquid-card overflow-hidden p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
               <div>
                 <h2 className="text-base font-semibold">Demo inquiry form</h2>
-                <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                <p className="text-xs" style={{ color: "var(--ink-secondary)" }}>
                   Sample data only, mock AI draft, simulated email
                 </p>
               </div>
@@ -386,20 +373,17 @@ export function LandingPage() {
             </div>
 
             {hasUtm && (
-              <dl
-                className="grid grid-cols-2 gap-x-4 gap-y-2 px-6 py-3 text-xs sm:grid-cols-4"
-                style={{
-                  backgroundColor: "var(--surface-subtle)",
-                  borderBottom: "1px solid var(--line)",
-                }}
-              >
+              <dl className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
                   ["source", utm.utmSource],
                   ["medium", utm.utmMedium],
                   ["campaign", utm.utmCampaign],
                   ["term", utm.utmTerm || utm.utmContent],
                 ].map(([k, v]) => (
-                  <div key={String(k)} className="min-w-0">
+                  <div
+                    key={String(k)}
+                    className="liquid-chip min-w-0 px-3 py-2 text-xs"
+                  >
                     <dt style={{ color: "var(--ink-muted)" }}>utm_{k}</dt>
                     <dd
                       className="mono-data truncate font-medium"
@@ -412,224 +396,222 @@ export function LandingPage() {
               </dl>
             )}
 
-            <div className="p-6">
-              {result && (
-                <div
-                  className="mb-5 rounded-[var(--radius-md)] border p-4 text-sm"
-                  style={{
-                    backgroundColor: "var(--ok-wash)",
-                    borderColor: "var(--ok-line)",
-                    color: "var(--ok)",
-                  }}
-                >
-                  <div className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
-                    <div className="space-y-1.5">
-                      <div className="font-semibold">Lead saved in demo CRM</div>
-                      <p className="text-xs leading-relaxed">{result.message}</p>
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <Badge tone={statusTone(result.lead.status)}>
-                          {formatStatus(result.lead.status)}
-                        </Badge>
-                        <Badge tone="dark">Score {result.lead.score}/100</Badge>
-                        <Badge tone="amber">Pending approval</Badge>
-                      </div>
-                      <div className="mono-data text-xs">Run {result.workflowRun.id}</div>
+            {result && (
+              <div
+                className="mb-4 rounded-[var(--radius-md)] border p-4 text-sm"
+                style={{
+                  backgroundColor: "var(--ok-wash)",
+                  borderColor: "var(--ok-line)",
+                  color: "var(--ok)",
+                }}
+              >
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+                  <div className="space-y-1.5">
+                    <div className="font-semibold">Lead saved in demo CRM</div>
+                    <p className="text-xs leading-relaxed">{result.message}</p>
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <Badge tone={statusTone(result.lead.status)}>
+                        {formatStatus(result.lead.status)}
+                      </Badge>
+                      <Badge tone="dark">Score {result.lead.score}/100</Badge>
+                      <Badge tone="amber">Pending approval</Badge>
                     </div>
+                    <div className="mono-data text-xs">Run {result.workflowRun.id}</div>
                   </div>
                 </div>
-              )}
+              </div>
+            )}
 
-              {formError && (
-                <div
-                  className="mb-5 flex items-start gap-2 rounded-[var(--radius-md)] border p-3 text-xs"
-                  style={{
-                    backgroundColor: "var(--danger-wash)",
-                    borderColor: "var(--danger-line)",
-                    color: "var(--danger)",
-                  }}
-                >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
-                  <span>{formError}</span>
-                </div>
-              )}
+            {formError && (
+              <div
+                className="mb-4 flex items-start gap-2 rounded-[var(--radius-md)] border p-3 text-xs"
+                style={{
+                  backgroundColor: "var(--danger-wash)",
+                  borderColor: "var(--danger-line)",
+                  color: "var(--danger)",
+                }}
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <span>{formError}</span>
+              </div>
+            )}
 
-              <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="lead-name"
-                      className="mb-1 block text-xs font-medium"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      Full name
-                    </label>
-                    <input
-                      id="lead-name"
-                      type="text"
-                      className="field"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Alex Rivera"
-                      required
-                    />
-                    {fieldErrors.name && (
-                      <p className="mt-1 text-xs" style={{ color: "var(--danger)" }}>
-                        {fieldErrors.name}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="lead-email"
-                      className="mb-1 block text-xs font-medium"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      Work email
-                    </label>
-                    <input
-                      id="lead-email"
-                      type="email"
-                      className="field"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="alex@example.test"
-                      required
-                    />
-                    {fieldErrors.email && (
-                      <p className="mt-1 text-xs" style={{ color: "var(--danger)" }}>
-                        {fieldErrors.email}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="lead-company"
-                      className="mb-1 block text-xs font-medium"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      Company (optional)
-                    </label>
-                    <input
-                      id="lead-company"
-                      type="text"
-                      className="field"
-                      value={company}
-                      onChange={(e) => setCompany(e.target.value)}
-                      placeholder="Northwind Demo Co"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="lead-phone"
-                      className="mb-1 block text-xs font-medium"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      Phone (optional)
-                    </label>
-                    <input
-                      id="lead-phone"
-                      type="tel"
-                      className="field"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+1-555-0100"
-                    />
-                  </div>
-                </div>
-
+            <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label
-                    htmlFor="lead-interest"
+                    htmlFor="lead-name"
                     className="mb-1 block text-xs font-medium"
                     style={{ color: "var(--ink)" }}
                   >
-                    Service interest
+                    Full name
                   </label>
-                  <select
-                    id="lead-interest"
-                    className="field"
-                    value={serviceInterest}
-                    onChange={(e) => setServiceInterest(e.target.value)}
-                  >
-                    {SERVICE_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <label
-                      htmlFor="lead-message"
-                      className="font-medium"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      Message
-                    </label>
-                    <span
-                      className="tabular-nums"
-                      style={{ color: "var(--ink-muted)" }}
-                    >
-                      {message.trim().length} / 80 chars for bonus
-                    </span>
-                  </div>
-                  <textarea
-                    id="lead-message"
-                    rows={3}
-                    className="field resize-y"
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Describe what you want to test in this demo"
+                  <input
+                    id="lead-name"
+                    type="text"
+                    className="liquid-field"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Alex Rivera"
                     required
                   />
-                  {fieldErrors.message && (
+                  {fieldErrors.name && (
                     <p className="mt-1 text-xs" style={{ color: "var(--danger)" }}>
-                      {fieldErrors.message}
+                      {fieldErrors.name}
                     </p>
                   )}
                 </div>
 
                 <div>
                   <label
-                    className="flex items-start gap-2.5 text-xs leading-relaxed"
-                    style={{ color: "var(--ink-secondary)" }}
+                    htmlFor="lead-email"
+                    className="mb-1 block text-xs font-medium"
+                    style={{ color: "var(--ink)" }}
                   >
-                    <input
-                      type="checkbox"
-                      checked={consent}
-                      onChange={(e) => setConsent(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 rounded"
-                      style={{ accentColor: "var(--accent)" }}
-                    />
-                    <span>
-                      I understand this is a local learning demo using sample records
-                      and simulated email drafts. No real email will be sent.
-                    </span>
+                    Work email
                   </label>
-                  {fieldErrors.consent && (
+                  <input
+                    id="lead-email"
+                    type="email"
+                    className="liquid-field"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="alex@example.test"
+                    required
+                  />
+                  {fieldErrors.email && (
                     <p className="mt-1 text-xs" style={{ color: "var(--danger)" }}>
-                      {fieldErrors.consent}
+                      {fieldErrors.email}
                     </p>
                   )}
                 </div>
+              </div>
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="btn-primary h-10 w-full"
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="lead-company"
+                    className="mb-1 block text-xs font-medium"
+                    style={{ color: "var(--ink)" }}
+                  >
+                    Company (optional)
+                  </label>
+                  <input
+                    id="lead-company"
+                    type="text"
+                    className="liquid-field"
+                    value={company}
+                    onChange={(e) => setCompany(e.target.value)}
+                    placeholder="Northwind Demo Co"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="lead-phone"
+                    className="mb-1 block text-xs font-medium"
+                    style={{ color: "var(--ink)" }}
+                  >
+                    Phone (optional)
+                  </label>
+                  <input
+                    id="lead-phone"
+                    type="tel"
+                    className="liquid-field"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+1-555-0100"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="lead-interest"
+                  className="mb-1 block text-xs font-medium"
+                  style={{ color: "var(--ink)" }}
                 >
-                  {submitting ? "Running lead workflow…" : "Submit demo inquiry"}
-                </button>
-              </form>
-            </div>
+                  Service interest
+                </label>
+                <select
+                  id="lead-interest"
+                  className="liquid-field"
+                  value={serviceInterest}
+                  onChange={(e) => setServiceInterest(e.target.value)}
+                >
+                  {SERVICE_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <div className="mb-1 flex items-center justify-between text-xs">
+                  <label
+                    htmlFor="lead-message"
+                    className="font-medium"
+                    style={{ color: "var(--ink)" }}
+                  >
+                    Message
+                  </label>
+                  <span
+                    className="tabular-nums"
+                    style={{ color: "var(--ink-secondary)" }}
+                  >
+                    {message.trim().length} / 80 chars for bonus
+                  </span>
+                </div>
+                <textarea
+                  id="lead-message"
+                  rows={3}
+                  className="liquid-field resize-y"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Describe what you want to test in this demo"
+                  required
+                />
+                {fieldErrors.message && (
+                  <p className="mt-1 text-xs" style={{ color: "var(--danger)" }}>
+                    {fieldErrors.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  className="flex items-start gap-2.5 text-xs leading-relaxed"
+                  style={{ color: "var(--ink-secondary)" }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded"
+                    style={{ accentColor: "var(--accent)" }}
+                  />
+                  <span>
+                    I understand this is a local learning demo using sample records
+                    and simulated email drafts. No real email will be sent.
+                  </span>
+                </label>
+                {fieldErrors.consent && (
+                  <p className="mt-1 text-xs" style={{ color: "var(--danger)" }}>
+                    {fieldErrors.consent}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-liquid-dark h-10 w-full"
+              >
+                {submitting ? "Running lead workflow…" : "Submit demo inquiry"}
+              </button>
+            </form>
           </section>
         </div>
 

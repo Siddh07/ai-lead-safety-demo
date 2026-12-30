@@ -71,16 +71,128 @@
 }
 
 .atmos-landing-bg {
+  position: relative;
   background-color: var(--canvas);
-  background-image: linear-gradient(
-    172deg,
-    var(--sky-deep) 0%,
-    var(--sky-mid) 250px,
-    var(--sky-soft) 420px,
-    var(--sky-mist) 580px,
-    var(--canvas) 780px
-  );
+  background-image:
+    var(--liquid-atmos-glows),
+    linear-gradient(
+      172deg,
+      var(--sky-deep) 0%,
+      var(--sky-mid) 250px,
+      var(--sky-soft) 440px,
+      var(--sky-mist) 620px,
+      var(--canvas) 820px
+    );
   background-repeat: no-repeat;
+}
+
+/* Apple Liquid Glass containers (specular edge + optical blur + saturation) */
+.liquid-card {
+  background-image: var(--liquid-fill);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border: 1px solid var(--liquid-rim);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-liquid);
+}
+
+.liquid-well {
+  background-color: var(--liquid-fill-recessed);
+  border: 1px solid var(--liquid-rim-soft);
+  border-radius: var(--radius-field);
+  box-shadow: var(--shadow-liquid-well);
+}
+
+.liquid-chip {
+  background-color: var(--liquid-fill-strong);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--liquid-rim);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-liquid-chip);
+}
+
+.liquid-rule-active {
+  background-color: var(--liquid-fill-strong);
+  border: 1px solid var(--liquid-rim);
+  border-radius: var(--radius-field);
+  box-shadow: var(--shadow-liquid-chip);
+  transition: background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.liquid-rule-idle {
+  background-color: var(--liquid-fill-idle);
+  border: 1px solid transparent;
+  border-radius: var(--radius-field);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.liquid-field {
+  width: 100%;
+  background-color: var(--liquid-fill-field);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--liquid-rim);
+  border-radius: var(--radius-field);
+  padding: 8px 12px;
+  font-size: 0.875rem;
+  color: var(--ink);
+  box-shadow: var(--shadow-liquid-well);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.liquid-field::placeholder {
+  color: var(--ink-muted);
+}
+
+.liquid-field:focus {
+  background-color: var(--surface-solid);
+}
+
+.btn-liquid-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-image: var(--liquid-btn-sheen);
+  background-color: var(--accent);
+  color: var(--ink-inverse);
+  border: 1px solid var(--liquid-rim-dark);
+  border-radius: var(--radius-pill);
+  font-size: 0.875rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-liquid-btn);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.btn-liquid-dark:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
+.btn-liquid-dark:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn-liquid-dark:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.liquid-track {
+  background-color: var(--liquid-fill-recessed);
+  border: 1px solid var(--liquid-rim-soft);
+  box-shadow: var(--shadow-liquid-well);
+}
+
+.liquid-meter-fill {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  transition: transform var(--dur-enter) var(--ease-out);
+  box-shadow: var(--shadow-liquid-meter);
 }
 
 /* Frosted glass card surfaces (echoing the reference workspace) */
