@@ -1,0 +1,54 @@
+/* Hallmark · v2.0.0 · redesign: full · scope: app · genre: modern-minimal · theme: ledger (custom) · hero: Stage (/) · signature: live deterministic rule-score rail + ledger approval gate */
+/* Critique: Eliminates literal hex colors in JSX, nested card-in-card borders, border-l-4 stripe, glued arrows/middle dots, width transitions, and clipped 1280x800 hero button. */
+
+:root {
+  /* Palette — cool stone paper, deep graphite ink, architectural spruce-teal & amber approval seal */
+  --canvas: #f3f4f6;
+  --surface: #ffffff;
+  --surface-subtle: #eaedf1;
+  --surface-hover: #e2e7ed;
+  --line: rgba(20, 24, 31, 0.1);
+  --line-strong: rgba(20, 24, 31, 0.22);
+
+  --ink: #14181f;
+  --ink-secondary: #475261;
+  --ink-muted: #5a6575;
+  --ink-inverse: #ffffff;
+
+  --accent: #0e5a53;
+  --accent-hover: #0a4641;
+  --accent-wash: #e4f2f0;
+  --accent-ink: #0b4842;
+  --accent-line: #b4dbd5;
+
+  --gate: #92400e;
+  --gate-wash: #fdf3df;
+  --gate-line: #eccf8e;
+
+  --danger: #991b1b;
+  --danger-wash: #fcebeb;
+  --danger-line: #f0c0c0;
+
+  --backdrop: rgba(20, 24, 31, 0.34);
+  --shadow-drawer: -12px 0 32px rgba(20, 24, 31, 0.12);
+  --shadow-sheet: 0 1px 2px rgba(20, 24, 31, 0.04);
+
+  /* Typography */
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii (strict nested scale) */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Motion (single easing, purposeful only) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur-enter: 240ms;
+
+  /* Layout */
+  --container-max: 1280px;
+  --sidebar-width: 248px;
+}

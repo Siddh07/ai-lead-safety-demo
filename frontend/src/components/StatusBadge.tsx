@@ -2,11 +2,27 @@ import React from "react";
 
 type BadgeTone = "teal" | "amber" | "red" | "slate";
 
-const TONE_CLASSES: Record<BadgeTone, string> = {
-  teal: "bg-[#CCFBF1] text-[#0F5149] border-[#99F6E4]",
-  amber: "bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]",
-  red: "bg-[#FEE2E2] text-[#991B1B] border-[#FECACA]",
-  slate: "bg-[#EDF0F4] text-[#334155] border-[#DDE2E8]",
+const TONE_STYLES: Record<BadgeTone, React.CSSProperties> = {
+  teal: {
+    backgroundColor: "var(--accent-wash)",
+    color: "var(--accent-ink)",
+    borderColor: "var(--accent-line)",
+  },
+  amber: {
+    backgroundColor: "var(--gate-wash)",
+    color: "var(--gate)",
+    borderColor: "var(--gate-line)",
+  },
+  red: {
+    backgroundColor: "var(--danger-wash)",
+    color: "var(--danger)",
+    borderColor: "var(--danger-line)",
+  },
+  slate: {
+    backgroundColor: "var(--surface-subtle)",
+    color: "var(--ink-secondary)",
+    borderColor: "var(--line)",
+  },
 };
 
 export function Badge({
@@ -18,7 +34,8 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TONE_CLASSES[tone]}`}
+      style={TONE_STYLES[tone]}
+      className="inline-flex items-center rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-medium whitespace-nowrap"
     >
       {children}
     </span>
@@ -60,7 +77,7 @@ export function formatStatus(status: string): string {
     converted: "Converted",
     rejected: "Rejected",
     pending_approval: "Pending approval",
-    approved_simulated_sent: "Approved (simulated send)",
+    approved_simulated_sent: "Approved (simulated)",
     approved: "Approved",
     waiting_approval: "Waiting approval",
     waiting_human: "Waiting human",

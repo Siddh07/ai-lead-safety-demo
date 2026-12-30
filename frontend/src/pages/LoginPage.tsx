@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { AlertCircle, ArrowLeft, Lock } from "lucide-react";
+import { AlertCircle, ArrowLeft } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { ApiError } from "../lib/api";
 
@@ -28,7 +28,7 @@ export function LoginPage() {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError("Could not reach the backend API.");
+        setError("Backend unreachable. Start the Express server and retry.");
       }
     } finally {
       setSubmitting(false);
@@ -36,89 +36,108 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--surface-canvas)] px-4 py-12">
+    <div
+      className="flex min-h-screen flex-col items-center justify-center px-4 py-12"
+      style={{ backgroundColor: "var(--canvas)" }}
+    >
       <div className="w-full max-w-sm">
         <Link
           to="/"
-          className="mb-6 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+          className="mb-5 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] text-xs font-medium"
+          style={{ color: "var(--ink-secondary)" }}
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
           Back to landing page
         </Link>
 
-        <div className="panel border-l-4 border-l-[#0F766E] p-6">
-          <div className="mb-5 flex items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#161B22] text-white">
-              <Lock className="h-4 w-4" />
-            </span>
+        <div className="sheet overflow-hidden">
+          <div
+            className="flex items-center gap-3 px-6 py-5"
+            style={{ borderBottom: "1px solid var(--line)" }}
+          >
+            <span className="brand-mark">LW</span>
             <div>
-              <h1 className="text-lg font-semibold text-[var(--ink-primary)]">
-                Demo admin sign in
-              </h1>
-              <p className="text-xs text-[var(--ink-secondary)]">
-                JWT-protected CRM and workflow approval console
+              <h1 className="text-lg">Admin sign in</h1>
+              <p className="text-xs" style={{ color: "var(--ink-secondary)" }}>
+                Protected CRM and draft approval console
               </p>
             </div>
           </div>
 
-          {error && (
-            <div className="mb-4 flex items-start gap-2 rounded-md border border-[#FECACA] bg-[#FEE2E2] p-3 text-xs text-[#991B1B]">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label
-                htmlFor="login-email"
-                className="mb-1 block text-xs font-medium text-[var(--ink-primary)]"
+          <div className="p-6">
+            {error && (
+              <div
+                className="mb-4 flex items-start gap-2 rounded-[var(--radius-md)] border p-3 text-xs"
+                style={{
+                  backgroundColor: "var(--danger-wash)",
+                  borderColor: "var(--danger-line)",
+                  color: "var(--danger)",
+                }}
               >
-                Admin email
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                className="input-field"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@demo.local"
-                required
-              />
-            </div>
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <span>{error}</span>
+              </div>
+            )}
 
-            <div>
-              <label
-                htmlFor="login-password"
-                className="mb-1 block text-xs font-medium text-[var(--ink-primary)]"
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="login-email"
+                  className="mb-1 block text-xs font-medium"
+                  style={{ color: "var(--ink)" }}
+                >
+                  Admin email
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  className="field"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@demo.local"
+                  required
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="login-password"
+                  className="mb-1 block text-xs font-medium"
+                  style={{ color: "var(--ink)" }}
+                >
+                  Password
+                </label>
+                <input
+                  id="login-password"
+                  type="password"
+                  className="field"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-primary h-10 w-full"
               >
-                Password
-              </label>
-              <input
-                id="login-password"
-                type="password"
-                className="input-field"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
+                {submitting ? "Signing in…" : "Sign in"}
+              </button>
+            </form>
+          </div>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="btn-primary w-full py-2.5 text-sm"
-            >
-              {submitting ? "Signing in..." : "Sign in"}
-            </button>
-          </form>
-
-          <div className="mt-5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 text-xs text-[var(--ink-secondary)]">
-            The single demo admin account is seeded locally from{" "}
-            <code className="text-[11px]">ADMIN_EMAIL</code> and{" "}
-            <code className="text-[11px]">ADMIN_PASSWORD</code> in your{" "}
-            <code className="text-[11px]">.env</code> file. Passwords are stored hashed
-            with bcrypt.
+          <div
+            className="px-6 py-3.5 text-xs leading-relaxed"
+            style={{
+              backgroundColor: "var(--surface-subtle)",
+              borderTop: "1px solid var(--line)",
+              color: "var(--ink-secondary)",
+            }}
+          >
+            Seeded locally from <code className="mono-data">ADMIN_EMAIL</code> and{" "}
+            <code className="mono-data">ADMIN_PASSWORD</code> in your{" "}
+            <code className="mono-data">.env</code> file (stored hashed with bcrypt).
           </div>
         </div>
       </div>

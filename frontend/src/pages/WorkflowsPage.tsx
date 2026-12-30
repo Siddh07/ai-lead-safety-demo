@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, RefreshCw, AlertCircle, UserCheck } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  RefreshCw,
+  AlertCircle,
+  UserCheck,
+} from "lucide-react";
 import { AdminLayout } from "../components/AdminLayout";
 import {
   Badge,
@@ -53,101 +59,121 @@ export function WorkflowsPage() {
   return (
     <AdminLayout
       title="Workflows"
-      subtitle="Step-by-step lead workflow runs stored in PostgreSQL by the backend service layer. The highlighted step pauses for human approval."
+      subtitle="Recorded lead workflow runs executed by the backend service layer. Step 8 pauses for human approval."
       actions={
         <button
           type="button"
           onClick={loadRuns}
-          className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+          className="btn-secondary h-8 px-3 text-xs"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
+          <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
           Refresh runs
         </button>
       }
     >
-      <div className="space-y-5">
-        <section className="panel p-5">
-          <div className="mb-4">
-            <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-              Lead workflow
-            </h2>
-            <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-              Triggered by public landing page form submissions. Never sends email
-              automatically.
+      <div className="space-y-6">
+        {/* Sequence rail without glued arrow characters */}
+        <section className="sheet overflow-hidden">
+          <div
+            className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-4"
+            style={{ borderBottom: "1px solid var(--line)" }}
+          >
+            <h2 className="text-base">Lead capture sequence</h2>
+            <p className="text-xs" style={{ color: "var(--ink-secondary)" }}>
+              Never sends email automatically
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <ol className="grid gap-px sm:grid-cols-2 lg:grid-cols-5" style={{ backgroundColor: "var(--line)" }}>
             {LEAD_FLOW_STEPS.map((step, idx) => (
-              <React.Fragment key={step.key}>
-                <div
-                  className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
-                    step.gate
-                      ? "border-[#FCD34D] bg-[#FEF3C7] text-[#92400E]"
-                      : "border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--ink-primary)]"
-                  }`}
+              <li
+                key={step.key}
+                className="flex items-start gap-2.5 px-4 py-3.5 text-xs"
+                style={{
+                  backgroundColor: step.gate ? "var(--gate-wash)" : "var(--surface)",
+                  color: step.gate ? "var(--gate)" : "var(--ink)",
+                }}
+              >
+                <span
+                  className="tabular-nums font-medium"
+                  style={{ color: step.gate ? "var(--gate)" : "var(--ink-muted)" }}
                 >
-                  <span className="tabular-nums text-[11px] opacity-65">{idx + 1}.</span>
-                  {step.gate && <UserCheck className="h-3.5 w-3.5 shrink-0" />}
-                  <span>{step.label}</span>
-                </div>
-                {idx < LEAD_FLOW_STEPS.length - 1 && (
-                  <span className="text-xs text-[var(--ink-muted)]" aria-hidden="true">
-                    →
-                  </span>
-                )}
-              </React.Fragment>
+                  {idx + 1}.
+                </span>
+                <span className="flex items-center gap-1.5 font-medium">
+                  {step.gate && (
+                    <UserCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                  )}
+                  {step.label}
+                </span>
+              </li>
             ))}
-          </div>
+          </ol>
         </section>
 
         {error && (
-          <div className="flex items-start gap-2 rounded-lg border border-[#FECACA] bg-[#FEE2E2] p-3.5 text-sm text-[#991B1B]">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div
+            className="flex items-start gap-2 rounded-[var(--radius-md)] border p-3.5 text-sm"
+            style={{
+              backgroundColor: "var(--danger-wash)",
+              borderColor: "var(--danger-line)",
+              color: "var(--danger)",
+            }}
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
             <span>{error}</span>
           </div>
         )}
 
-        <section className="panel overflow-hidden">
-          <div className="border-b border-[var(--border-hairline)] px-5 py-4">
-            <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-              Recent workflow runs
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-              Click any run to inspect its recorded step trace, timestamps, and error
-              details.
+        <section className="sheet overflow-hidden">
+          <div
+            className="px-5 py-4"
+            style={{ borderBottom: "1px solid var(--line)" }}
+          >
+            <h2 className="text-base">Recent workflow runs</h2>
+            <p className="mt-0.5 text-xs" style={{ color: "var(--ink-secondary)" }}>
+              Select any run to inspect recorded step details and timestamps
             </p>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-              <thead className="border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-xs font-medium text-[var(--ink-secondary)]">
+              <thead
+                className="text-xs"
+                style={{
+                  backgroundColor: "var(--surface-subtle)",
+                  color: "var(--ink-secondary)",
+                  borderBottom: "1px solid var(--line)",
+                }}
+              >
                 <tr>
-                  <th className="w-8 px-4 py-3" />
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Started</th>
-                  <th className="px-4 py-3">Finished</th>
-                  <th className="px-4 py-3">Error / note</th>
+                  <th className="w-10 px-4 py-3 font-medium" />
+                  <th className="px-4 py-3 font-medium">Run ID</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium">Started</th>
+                  <th className="px-4 py-3 font-medium">Finished</th>
+                  <th className="px-4 py-3 font-medium">Error</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border-hairline)]">
+              <tbody>
                 {loading ? (
                   <tr>
                     <td
                       colSpan={6}
-                      className="px-4 py-8 text-center text-sm text-[var(--ink-muted)]"
+                      className="px-4 py-8 text-center text-sm"
+                      style={{ color: "var(--ink-muted)" }}
                     >
-                      Loading workflow runs...
+                      Loading workflow runs…
                     </td>
                   </tr>
                 ) : runs.length === 0 ? (
                   <tr>
                     <td
                       colSpan={6}
-                      className="px-4 py-8 text-center text-sm text-[var(--ink-muted)]"
+                      className="px-4 py-8 text-center text-sm"
+                      style={{ color: "var(--ink-muted)" }}
                     >
-                      No workflow runs recorded yet.
+                      No workflow runs recorded yet
                     </td>
                   </tr>
                 ) : (
@@ -156,21 +182,38 @@ export function WorkflowsPage() {
                     return (
                       <React.Fragment key={run.id}>
                         <tr
+                          tabIndex={0}
                           onClick={() => setExpandedId(isOpen ? null : run.id)}
-                          className="cursor-pointer transition-colors hover:bg-[var(--surface-canvas)]"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setExpandedId(isOpen ? null : run.id);
+                            }
+                          }}
+                          className="cursor-pointer transition-colors hover:bg-[var(--surface-subtle)]"
+                          style={{ borderBottom: "1px solid var(--line)" }}
                         >
-                          <td className="px-4 py-3 text-[var(--ink-muted)]">
+                          <td
+                            className="px-4 py-3"
+                            style={{ color: "var(--ink-muted)" }}
+                          >
                             {isOpen ? (
-                              <ChevronDown className="h-4 w-4" />
+                              <ChevronDown className="h-4 w-4" strokeWidth={1.5} />
                             ) : (
-                              <ChevronRight className="h-4 w-4" />
+                              <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
                             )}
                           </td>
                           <td className="px-4 py-3">
-                            <div className="text-xs font-medium text-[var(--ink-primary)]">
+                            <div
+                              className="text-xs font-medium"
+                              style={{ color: "var(--ink)" }}
+                            >
                               Lead capture
                             </div>
-                            <div className="font-mono-tech text-[11px] text-[var(--ink-muted)]">
+                            <div
+                              className="mono-data text-xs"
+                              style={{ color: "var(--ink-muted)" }}
+                            >
                               {run.id}
                             </div>
                           </td>
@@ -179,45 +222,69 @@ export function WorkflowsPage() {
                               {formatStatus(run.status)}
                             </Badge>
                           </td>
-                          <td className="px-4 py-3 text-xs text-[var(--ink-secondary)]">
+                          <td
+                            className="tabular-nums px-4 py-3 text-xs"
+                            style={{ color: "var(--ink-secondary)" }}
+                          >
                             {formatDateTime(run.startedAt)}
                           </td>
-                          <td className="px-4 py-3 text-xs text-[var(--ink-secondary)]">
+                          <td
+                            className="tabular-nums px-4 py-3 text-xs"
+                            style={{ color: "var(--ink-secondary)" }}
+                          >
                             {formatDateTime(run.finishedAt)}
                           </td>
-                          <td className="max-w-xs truncate px-4 py-3 text-xs text-[#991B1B]">
+                          <td
+                            className="max-w-xs truncate px-4 py-3 text-xs"
+                            style={{ color: "var(--danger)" }}
+                          >
                             {run.errorMessage ?? "—"}
                           </td>
                         </tr>
                         {isOpen && (
-                          <tr className="bg-[var(--surface-canvas)]">
+                          <tr
+                            style={{
+                              backgroundColor: "var(--surface-subtle)",
+                              borderBottom: "1px solid var(--line)",
+                            }}
+                          >
                             <td colSpan={6} className="px-6 py-4">
-                              <div className="space-y-2">
+                              <ol className="divide-y" style={{ borderColor: "var(--line)" }}>
                                 {run.steps.map((step, i) => (
-                                  <div
+                                  <li
                                     key={`${step.key}-${i}`}
-                                    className="flex flex-col gap-1 rounded-md border border-[var(--border-hairline)] bg-white px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between"
+                                    className="flex flex-col gap-1 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between"
+                                    style={{ borderColor: "var(--line)" }}
                                   >
                                     <div className="flex flex-wrap items-center gap-2">
-                                      <span className="tabular-nums text-[var(--ink-muted)]">
+                                      <span
+                                        className="tabular-nums"
+                                        style={{ color: "var(--ink-muted)" }}
+                                      >
                                         {i + 1}.
                                       </span>
-                                      <span className="font-medium text-[var(--ink-primary)]">
+                                      <span
+                                        className="font-medium"
+                                        style={{ color: "var(--ink)" }}
+                                      >
                                         {step.label}
                                       </span>
                                       <Badge tone={statusTone(step.status)}>
                                         {formatStatus(step.status)}
                                       </Badge>
-                                      <span className="text-[var(--ink-secondary)]">
+                                      <span style={{ color: "var(--ink-secondary)" }}>
                                         {step.detail}
                                       </span>
                                     </div>
-                                    <span className="shrink-0 font-mono-tech text-[11px] text-[var(--ink-muted)]">
+                                    <span
+                                      className="mono-data tabular-nums shrink-0 text-xs"
+                                      style={{ color: "var(--ink-muted)" }}
+                                    >
                                       {formatDateTime(step.timestamp)}
                                     </span>
-                                  </div>
+                                  </li>
                                 ))}
-                              </div>
+                              </ol>
                             </td>
                           </tr>
                         )}

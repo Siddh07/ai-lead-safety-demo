@@ -13,7 +13,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--surface-canvas)] text-sm text-[var(--ink-secondary)]">
-        Checking session...
+        Checking session…
       </div>
     );
   }
