@@ -213,153 +213,152 @@ export function LandingPage() {
       </header>
 
       <main
-        className="mx-auto px-4 py-8 sm:px-6 lg:px-8 lg:py-10"
+        className="mx-auto px-4 py-7 sm:px-6 lg:px-8 lg:py-8"
         style={{ maxWidth: "var(--container-max)" }}
       >
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)] lg:items-start">
-          {/* Left column: serene sky headline + frosted live score analytics deck */}
-          <section className="flex flex-col gap-6 pt-1">
-            <div className="space-y-4">
-              <h1
-                className="text-3xl font-medium sm:text-4xl lg:text-[2.65rem]"
-                style={{
-                  maxWidth: "16ch",
-                  lineHeight: 1.08,
-                  color: "var(--ink-on-sky)",
-                }}
-              >
-                Campaign leads scored and held for human approval
-              </h1>
+        {/* Row 1: Calm sky header with headline left + campaign presets right */}
+        <section className="mb-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl space-y-2.5">
+            <h1
+              className="text-3xl font-medium sm:text-4xl"
+              style={{
+                lineHeight: 1.08,
+                color: "var(--ink-on-sky)",
+              }}
+            >
+              Campaign leads scored and held for human approval
+            </h1>
+            <p
+              className="max-w-xl text-[15px] leading-relaxed"
+              style={{ color: "var(--ink-on-sky-muted)" }}
+            >
+              Test a local workflow capturing UTM attribution, deterministic scores,
+              CRM tasks, and simulated drafts behind a review gate.
+            </p>
+          </div>
 
-              <p
-                className="max-w-lg text-[15px] leading-relaxed"
+          <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:pb-1">
+            <span
+              className="inline-flex items-center gap-1.5 text-xs font-medium"
+              style={{ color: "var(--ink-on-sky)" }}
+            >
+              <Link2 className="h-3.5 w-3.5" strokeWidth={1.6} />
+              Preset
+            </span>
+            {SAMPLE_CAMPAIGNS.map((c) => {
+              const active = utm.utmSource.toLowerCase() === c.label.toLowerCase();
+              return (
+                <button
+                  key={c.label}
+                  type="button"
+                  onClick={() => setSearchParams(new URLSearchParams(c.search))}
+                  className="h-8 rounded-full px-3.5 text-xs font-medium transition-colors"
+                  style={{
+                    backgroundColor: active
+                      ? "var(--accent)"
+                      : "var(--surface-pill)",
+                    color: active ? "var(--ink-inverse)" : "var(--ink)",
+                    border: "1px solid var(--line-glass)",
+                    boxShadow: "var(--shadow-pill)",
+                  }}
+                >
+                  {c.label}
+                </button>
+              );
+            })}
+            {hasUtm && (
+              <button
+                type="button"
+                onClick={() => setSearchParams(new URLSearchParams())}
+                className="h-8 rounded-full px-2.5 text-xs font-medium"
                 style={{ color: "var(--ink-on-sky-muted)" }}
               >
-                A local workflow workspace capturing UTM attribution, deterministic
-                scores, CRM tasks, and simulated drafts behind an approval gate.
-              </p>
+                Clear
+              </button>
+            )}
+          </div>
+        </section>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span
-                  className="inline-flex items-center gap-1.5 text-xs font-medium"
-                  style={{ color: "var(--ink-on-sky)" }}
-                >
-                  <Link2 className="h-3.5 w-3.5" strokeWidth={1.6} />
-                  Preset
+        {/* Row 2: Paired equal-height horizontal Liquid Glass panels (pixel-aligned top & bottom) */}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-stretch">
+          {/* Left card: Liquid Glass Live Score Preview */}
+          <div className="liquid-card flex h-full flex-col overflow-hidden p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-4 pb-4">
+              <div>
+                <h2 className="text-base font-semibold">Live score preview</h2>
+                <p className="mt-0.5 text-xs" style={{ color: "var(--ink-secondary)" }}>
+                  Updates from exact backend rules as you type
+                </p>
+              </div>
+
+              <div className="liquid-chip flex items-center gap-3 px-4 py-2">
+                <Badge tone={statusTone(livePreview.projectedStatus)}>
+                  {formatStatus(livePreview.projectedStatus)}
+                </Badge>
+                <span className="display-figure text-3xl">
+                  {livePreview.total}
                 </span>
-                {SAMPLE_CAMPAIGNS.map((c) => {
-                  const active = utm.utmSource.toLowerCase() === c.label.toLowerCase();
-                  return (
-                    <button
-                      key={c.label}
-                      type="button"
-                      onClick={() => setSearchParams(new URLSearchParams(c.search))}
-                      className="h-8 rounded-full px-3.5 text-xs font-medium transition-colors"
-                      style={{
-                        backgroundColor: active
-                          ? "var(--accent)"
-                          : "var(--surface-pill)",
-                        color: active ? "var(--ink-inverse)" : "var(--ink)",
-                        border: "1px solid var(--line-glass)",
-                        boxShadow: "var(--shadow-pill)",
-                      }}
-                    >
-                      {c.label}
-                    </button>
-                  );
-                })}
-                {hasUtm && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchParams(new URLSearchParams())}
-                    className="h-8 rounded-full px-2.5 text-xs font-medium"
-                    style={{ color: "var(--ink-on-sky-muted)" }}
-                  >
-                    Clear
-                  </button>
-                )}
               </div>
             </div>
 
-            {/* Liquid Glass Live Score Preview */}
-            <div className="liquid-card overflow-hidden p-5">
-              <div className="flex items-center justify-between gap-4 pb-4">
-                <div>
-                  <h2 className="text-sm font-semibold">Live score preview</h2>
-                  <p className="mt-0.5 text-xs" style={{ color: "var(--ink-secondary)" }}>
-                    Updates from exact backend rules as you type
-                  </p>
-                </div>
-
-                <div className="liquid-chip flex items-center gap-3 px-4 py-2">
-                  <Badge tone={statusTone(livePreview.projectedStatus)}>
-                    {formatStatus(livePreview.projectedStatus)}
-                  </Badge>
-                  <span className="display-figure text-3xl">
-                    {livePreview.total}
-                  </span>
-                </div>
-              </div>
-
-              {/* Recessed liquid glass progress channel */}
-              <div className="liquid-track mb-4 h-3 w-full overflow-hidden rounded-full">
-                <div
-                  className="liquid-meter-fill hatch-bar rounded-full"
-                  style={{
-                    transform: `scaleX(${livePreview.total / 100})`,
-                    backgroundColor:
-                      livePreview.total >= 70
-                        ? "var(--accent-soft)"
-                        : livePreview.total >= 40
-                        ? "var(--gate-wash)"
-                        : "var(--surface-solid)",
-                  }}
-                />
-              </div>
-
-              {/* Floating translucent capsule rule rows */}
-              <ul className="space-y-2">
-                {livePreview.rules.map((rule) => (
-                  <li
-                    key={rule.label}
-                    className={`flex h-9 items-center justify-between px-4 text-xs ${
-                      rule.met ? "liquid-rule-active" : "liquid-rule-idle"
-                    }`}
-                  >
-                    <span
-                      style={{
-                        color: rule.met ? "var(--ink)" : "var(--ink-secondary)",
-                        fontWeight: rule.met ? 500 : 400,
-                      }}
-                    >
-                      {rule.label}
-                    </span>
-                    <span
-                      className={
-                        rule.met ? "count-pill" : "tabular-nums px-2 text-xs"
-                      }
-                      style={rule.met ? undefined : { color: "var(--ink-muted)" }}
-                    >
-                      {rule.met ? `+${rule.pts}` : "+0"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
+            {/* Recessed liquid glass progress channel */}
+            <div className="liquid-track mb-4 h-3 w-full overflow-hidden rounded-full">
               <div
-                className="liquid-well mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-xs"
-                style={{ color: "var(--ink-secondary)" }}
-              >
-                <span>Automation saves task and mock draft</span>
-                <span className="font-medium" style={{ color: "var(--gate)" }}>
-                  Human gate before send
-                </span>
-              </div>
+                className="liquid-meter-fill hatch-bar rounded-full"
+                style={{
+                  transform: `scaleX(${livePreview.total / 100})`,
+                  backgroundColor:
+                    livePreview.total >= 70
+                      ? "var(--accent-soft)"
+                      : livePreview.total >= 40
+                      ? "var(--gate-wash)"
+                      : "var(--surface-solid)",
+                }}
+              />
             </div>
-          </section>
 
-          {/* Right column: Liquid Glass Demo Inquiry Form */}
-          <section className="liquid-card overflow-hidden p-5 sm:p-6">
+            {/* Floating translucent capsule rule rows */}
+            <ul className="flex-1 space-y-2">
+              {livePreview.rules.map((rule) => (
+                <li
+                  key={rule.label}
+                  className={`flex h-10 items-center justify-between px-4 text-xs ${
+                    rule.met ? "liquid-rule-active" : "liquid-rule-idle"
+                  }`}
+                >
+                  <span
+                    style={{
+                      color: rule.met ? "var(--ink)" : "var(--ink-secondary)",
+                      fontWeight: rule.met ? 500 : 400,
+                    }}
+                  >
+                    {rule.label}
+                  </span>
+                  <span
+                    className={
+                      rule.met ? "count-pill" : "tabular-nums px-2 text-xs"
+                    }
+                    style={rule.met ? undefined : { color: "var(--ink-muted)" }}
+                  >
+                    {rule.met ? `+${rule.pts}` : "+0"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <div
+              className="liquid-well mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-xs"
+              style={{ color: "var(--ink-secondary)" }}
+            >
+              <span>Automation saves task and mock draft</span>
+              <span className="font-medium" style={{ color: "var(--gate)" }}>
+                Human gate before send
+              </span>
+            </div>
+          </div>
+
+          {/* Right card: Liquid Glass Demo Inquiry Form */}
+          <section className="liquid-card flex h-full flex-col overflow-hidden p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
               <div>
                 <h2 className="text-base font-semibold">Demo inquiry form</h2>
@@ -437,7 +436,11 @@ export function LandingPage() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+            <form
+              onSubmit={handleSubmit}
+              className="flex flex-1 flex-col gap-3"
+              noValidate
+            >
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label
@@ -566,7 +569,7 @@ export function LandingPage() {
                 </div>
                 <textarea
                   id="lead-message"
-                  rows={3}
+                  rows={2}
                   className="liquid-field resize-y"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
@@ -607,7 +610,7 @@ export function LandingPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="btn-liquid-dark h-10 w-full"
+                className="btn-liquid-dark mt-auto h-10 w-full"
               >
                 {submitting ? "Running lead workflow…" : "Submit demo inquiry"}
               </button>
